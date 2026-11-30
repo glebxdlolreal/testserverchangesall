@@ -6583,3 +6583,11 @@ a.pr-popup-account:hover {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   }
 }
+
+/* danger variant of the platform's lightweight popup button (matches .btn-default.btn-danger) */
+.popup-button.btn-danger,
+.popup-button.btn-danger:hover,
+.popup-button.btn-danger:focus,
+.popup-button.btn-danger:active {
+  color: var(--danger-color);
+}
