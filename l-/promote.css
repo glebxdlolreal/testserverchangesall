@@ -6601,3 +6601,10 @@ a.pr-popup-account:hover {
   margin-left: 0;
   margin-right: 0;
 }
+
+/* equal 69px pills in 394px of content need 6px of horizontal padding for
+   the longest label to fit (15px clips ~48px of 14px text) */
+.pr-layer-suspension .pr-radio-button > .pr-radio-btn {
+  padding-left: 6px;
+  padding-right: 6px;
+}
