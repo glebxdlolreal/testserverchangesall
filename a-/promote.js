@@ -771,7 +771,8 @@ var NewAd = {
     NewAd.adPostCheck($form);
   },
   onPlacementChange: function() {
-    var cur_placement = this.value;
+    // the news feed renders like a channel post bubble
+    var cur_placement = this.value == 'news_feed' ? 'channel_post' : this.value;
     var $cont = $(this).parents('.pr-target-options');
     $('.js-preview', $cont).each(function() {
       var visible = $(this).attr('data-placement') == cur_placement;
