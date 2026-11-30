@@ -562,7 +562,6 @@ var NewAd = {
       state.$form.on('submit', preventDefault);
       cont.on('click.curPage', '.js-promote-photo', NewAd.eReplacePromotePhoto);
       cont.on('change.curPage', '.js-promote-photo > .file-upload', NewAd.eUploadPromotePhoto);
-      cont.on('click.curPage', '.nw-toggle', NewAd.eToggleNewsPreview);
       cont.on('click.curPage', '.js-ad-media', NewAd.ePlayAdMedia);
       cont.on('click.curPage', '.js-ad-media-remove', NewAd.eRemoveAdMedia);
       cont.on('click.curPage', '.js-add-media-btn', NewAd.eReplaceAdMedia);
@@ -1595,15 +1594,6 @@ var NewAd = {
     e && e.stopImmediatePropagation();
     e && e.preventDefault();
     $('<input type="file" accept="image/jpeg,image/jpg,image/png" class="file-upload hide">').appendTo(this).click();
-  },
-  eToggleNewsPreview: function(e) {
-    var $toggle = $(this);
-    var $preview = $toggle.parents('.pr-preview-ad-news-wrap').find('.nw-preview');
-    var collapsed = $preview.attr('data-mode') != 'compact';
-    $preview.attr('data-mode', collapsed ? 'compact' : 'full');
-    $toggle.toggleClass('collapsed', collapsed);
-    var title = $toggle.attr(collapsed ? 'data-title-expand' : 'data-title-collapse');
-    $toggle.attr({ 'title': title, 'aria-label': title });
   },
   eUploadPromotePhoto: function(e) {
     var $fileInput = $(this);
@@ -3812,7 +3802,6 @@ var EditAd = {
       state.$form.on('submit', preventDefault);
       cont.on('click.curPage', '.js-promote-photo', NewAd.eReplacePromotePhoto);
       cont.on('change.curPage', '.js-promote-photo > .file-upload', NewAd.eUploadPromotePhoto);
-      cont.on('click.curPage', '.nw-toggle', NewAd.eToggleNewsPreview);
       cont.on('click.curPage', '.js-ad-media', NewAd.ePlayAdMedia);
       cont.on('click.curPage', '.js-ad-media-remove', NewAd.eRemoveAdMedia);
       cont.on('click.curPage', '.js-add-media-btn', NewAd.eReplaceAdMedia);
