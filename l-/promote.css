@@ -6591,3 +6591,8 @@ a.pr-popup-account:hover {
 .popup-button.btn-danger:active {
   color: var(--danger-color);
 }
+
+/* this layer has no .popup-text offset for the dialog form's -9px margins to counter */
+.pr-layer-share-stats .pr-popup-edit-form {
+  margin: 0;
+}
