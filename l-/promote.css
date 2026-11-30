@@ -6497,8 +6497,8 @@ a.pr-popup-account:hover {
 
 .pr-summary-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
   gap: 6px 12px;
   padding: 9px 0;
 }
@@ -6578,10 +6578,5 @@ a.pr-popup-account:hover {
 @media (min-width: 992px) {
   .pr-summary-grid {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    grid-template-areas: 'side main' 'side next';
-    grid-template-rows: auto 1fr;
   }
-  .pr-summary-item-side { grid-area: side; }
-  .pr-summary-item-main { grid-area: main; }
-  .pr-summary-item-next { grid-area: next; }
 }
