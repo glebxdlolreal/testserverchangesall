@@ -800,6 +800,11 @@ var NewAd = {
           fv.media = false;
           fv.button = false;
         }
+        if (placement == 'news_feed') {
+          // the feed format always shows the peer photo
+          fv.picture = false;
+          $form.field('picture').prop('checked', false);
+        }
         fv.politic = placement != 'bot_banner';
       }
       var $mediaField = Aj.state.mediaField;
