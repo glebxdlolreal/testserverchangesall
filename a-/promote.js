@@ -562,7 +562,7 @@ var NewAd = {
       state.$form.on('submit', preventDefault);
       cont.on('click.curPage', '.js-promote-photo', NewAd.eReplacePromotePhoto);
       cont.on('change.curPage', '.js-promote-photo > .file-upload', NewAd.eUploadPromotePhoto);
-      cont.on('click.curPage', '.nw-toggle', NewAd.eToggleNewsPreview);
+      cont.on('click.curPage', '.pr-preview-ad-news-toggle', NewAd.eToggleNewsPreview);
       cont.on('click.curPage', '.js-ad-media', NewAd.ePlayAdMedia);
       cont.on('click.curPage', '.js-ad-media-remove', NewAd.eRemoveAdMedia);
       cont.on('click.curPage', '.js-add-media-btn', NewAd.eReplaceAdMedia);
@@ -1603,7 +1603,7 @@ var NewAd = {
   },
   eToggleNewsPreview: function(e) {
     var $toggle = $(this);
-    var $preview = $toggle.parents('.pr-preview-ad-news-wrap').find('.nw-preview');
+    var $preview = $toggle.parents('.pr-preview-ad-news-wrap').find('.pr-preview-ad-news');
     var collapsed = $preview.attr('data-mode') != 'compact';
     $preview.attr('data-mode', collapsed ? 'compact' : 'full');
     $toggle.toggleClass('collapsed', collapsed);
@@ -3817,7 +3817,7 @@ var EditAd = {
       state.$form.on('submit', preventDefault);
       cont.on('click.curPage', '.js-promote-photo', NewAd.eReplacePromotePhoto);
       cont.on('change.curPage', '.js-promote-photo > .file-upload', NewAd.eUploadPromotePhoto);
-      cont.on('click.curPage', '.nw-toggle', NewAd.eToggleNewsPreview);
+      cont.on('click.curPage', '.pr-preview-ad-news-toggle', NewAd.eToggleNewsPreview);
       cont.on('click.curPage', '.js-ad-media', NewAd.ePlayAdMedia);
       cont.on('click.curPage', '.js-ad-media-remove', NewAd.eRemoveAdMedia);
       cont.on('click.curPage', '.js-add-media-btn', NewAd.eReplaceAdMedia);
