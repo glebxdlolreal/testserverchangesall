@@ -6691,6 +6691,7 @@ a.pr-popup-account:hover {
   float: left;
   border-radius: 50%;
   background: var(--photo-bg-color);
+  filter: brightness(0.9);
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-sep {
   height: 1px;
@@ -6787,8 +6788,8 @@ a.pr-popup-account:hover {
 .pr-preview-ad-news-wrap .pr-preview-ad-news-btn {
   margin-top: 8px;
   border-radius: 10px;
-  background: #e8f2fc;
-  color: #248bda;
+  background: rgba(51, 145, 212, .13);
+  color: var(--accent-link-color);
   text-align: center;
   font-weight: 500;
   font-size: 13px;
@@ -6818,7 +6819,7 @@ a.pr-popup-account:hover {
   margin-top: 3px;
   font-size: 14px;
   line-height: 18px;
-  color: #707579;
+  color: var(--text-secondary-color);
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 3;
