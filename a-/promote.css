@@ -6665,8 +6665,7 @@ a.pr-popup-account:hover {
 .pr-preview-ad-news-wrap .pr-preview-ad-news {
   position: relative;
   border-radius: 6px;
-  background: #fff;
-  color: #000;
+  background: var(--bg-color);
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-view {
   display: none;
@@ -6681,21 +6680,21 @@ a.pr-popup-account:hover {
   display: block;
   height: 9px;
   border-radius: 5px;
-  background: #e9ecef;
+  background: var(--photo-bg-color);
   margin: 7px 0;
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-sk.dark {
-  background: #d9dde1;
+  filter: brightness(0.9);
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-sk-ava {
   flex: none;
   float: left;
   border-radius: 50%;
-  background: #e2e6ea;
+  background: var(--photo-bg-color);
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-sep {
   height: 1px;
-  background: #eef0f2;
+  background: var(--divider-color);
   margin: 0 14px 0 60px;
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-view-compact .pr-preview-ad-news-sep {
