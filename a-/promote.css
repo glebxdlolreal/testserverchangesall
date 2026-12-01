@@ -6620,7 +6620,6 @@ a.pr-popup-account:hover {
   min-height: 145px;
   border-radius: 6px;
   background: #fff;
-  overflow: hidden;
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-toggle {
   display: inline-flex;
@@ -6668,24 +6667,6 @@ a.pr-popup-account:hover {
   background: #fff;
   overflow: hidden;
   color: #000;
-}
-.pr-preview-ad-news-wrap .pr-preview-ad-news:before,
-.pr-preview-ad-news-wrap .pr-preview-ad-news:after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 30px;
-  z-index: 1;
-  pointer-events: none;
-}
-.pr-preview-ad-news-wrap .pr-preview-ad-news:before {
-  top: 0;
-  background: linear-gradient(#fff, rgba(255, 255, 255, 0));
-}
-.pr-preview-ad-news-wrap .pr-preview-ad-news:after {
-  bottom: 0;
-  background: linear-gradient(rgba(255, 255, 255, 0), #fff);
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-view {
   display: none;
