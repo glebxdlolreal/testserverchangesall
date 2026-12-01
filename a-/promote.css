@@ -6664,8 +6664,8 @@ a.pr-popup-account:hover {
 
 .pr-preview-ad-news-wrap .pr-preview-ad-news {
   position: relative;
+  border-radius: 6px;
   background: #fff;
-  overflow: hidden;
   color: #000;
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-view {
@@ -6721,18 +6721,15 @@ a.pr-popup-account:hover {
   width: 18px;
   height: 18px;
 }
-
-.pr-preview-ad-news-view-full .pr-preview-ad-news-ghost {
-  display: flex;
-  gap: 10px;
+.pr-preview-ad-news-post-body {
+  padding-left: 46px;
 }
 .pr-preview-ad-news-view-full .pr-preview-ad-news-ghost .pr-preview-ad-news-post-body {
   width: 80%;
 }
+
 .pr-preview-ad-news-wrap .pr-preview-ad-news-post {
   padding: 12px 14px;
-  display: flex;
-  gap: 10px;
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-head {
   display: flex;
@@ -6743,6 +6740,7 @@ a.pr-popup-account:hover {
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-ava {
   flex: none;
+  float: left;
   width: 36px;
   height: 36px;
   border-radius: 50%;
