@@ -6689,13 +6689,17 @@ a.pr-popup-account:hover {
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-sk-ava {
   flex: none;
+  float: left;
   border-radius: 50%;
   background: #e2e6ea;
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-sep {
   height: 1px;
   background: #eef0f2;
-  margin: 0 0 0 14px;
+  margin: 0 14px 0 60px;
+}
+.pr-preview-ad-news-wrap .pr-preview-ad-news-view-compact .pr-preview-ad-news-sep {
+  margin-left: 14px;
 }
 
 .pr-preview-ad-news-wrap .pr-preview-ad-news-ghost {
@@ -6704,18 +6708,18 @@ a.pr-popup-account:hover {
 .pr-preview-ad-news-wrap .pr-preview-ad-news-ghost-c {
   padding-right: 98px;
 }
-.pr-preview-ad-news-wrap .pr-preview-ad-news-ghost-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0 9px;
-}
 .pr-preview-ad-news-wrap .pr-preview-ad-news-ghost-head .pr-preview-ad-news-sk {
   margin: 0;
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-ghost-head .pr-preview-ad-news-sk-ava {
   width: 36px;
   height: 36px;
+}
+.pr-preview-ad-news-wrap .pr-preview-ad-news-view-compact .pr-preview-ad-news-ghost-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 9px;
 }
 .pr-preview-ad-news-wrap .pr-preview-ad-news-view-compact .pr-preview-ad-news-ghost-head .pr-preview-ad-news-sk-ava {
   width: 18px;
