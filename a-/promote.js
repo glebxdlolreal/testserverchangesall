@@ -804,8 +804,11 @@ var NewAd = {
           // the feed format always shows the peer photo
           fv.picture = false;
           $form.field('picture').prop('checked', false);
+          fv.politic = false;
+          $('.js-field-only_politic-wrap, .js-field-exclude_politic-wrap, .js-field-only_crypto-wrap, .js-field-exclude_crypto-wrap', $form).find('.checkbox').prop('checked', false);
+        } else {
+          fv.politic = placement != 'bot_banner';
         }
-        fv.politic = placement != 'bot_banner';
       }
       var $mediaField = Aj.state.mediaField;
       var has_media = $mediaField.value() || $mediaField.data('has-media');
