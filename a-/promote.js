@@ -809,7 +809,7 @@ var NewAd = {
         if (placement == 'news_feed') {
           fv.picture = false;
         }
-        fv.politic = $.inArray(placement, Aj.state.politicCryptoPlacements || []) !== -1;
+        fv.politic = placement != 'bot_banner' && placement != 'news_feed';
       }
       var $mediaField = Aj.state.mediaField;
       var has_media = $mediaField.value() || $mediaField.data('has-media');
