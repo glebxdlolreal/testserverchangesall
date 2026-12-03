@@ -82,12 +82,6 @@ var Ads = {
     }
     return Aj.state.ownerCurrencyDecimals;
   },
-  isUserpicCostAllowed: function($form) {
-    var target_type = $form.field('target_type').value();
-    var placement = $form.field('placement').value();
-    return target_type != 'search' &&
-           !(target_type == 'users' && placement == 'news_feed');
-  },
   wrapAmount: function(value, no_currency, field_format, decimals) {
     var base_decimals = Ads.ownerCurrencyDecimals();
     if (typeof decimals === 'undefined') {
@@ -809,7 +803,7 @@ var NewAd = {
         if (placement == 'news_feed') {
           fv.picture = false;
         }
-        fv.politic = $.inArray(placement, Aj.state.politicCryptoPlacements || []) !== -1;
+        fv.politic = placement != 'bot_banner' && placement != 'news_feed';
       }
       var $mediaField = Aj.state.mediaField;
       var has_media = $mediaField.value() || $mediaField.data('has-media');
@@ -835,7 +829,7 @@ var NewAd = {
     if (target_type == 'users' && !fv.politic) {
       $politicWrap.find('.checkbox').prop('checked', false);
     }
-    $('.js-preview', $form).toggleClass('picture', !Ads.isUserpicCostAllowed($form) || !!fv.picture && picture_checked).toggleClass('media', !!fv.media && media_on);
+    $('.js-preview', $form).toggleClass('picture', !!fv.picture && picture_checked).toggleClass('media', !!fv.media && media_on);
   },
   onPictureChange: function() {
     var $form = $(this.form);
@@ -990,8 +984,7 @@ var NewAd = {
     if (Aj.state.adId) {
       params.ad_id = Aj.state.adId;
     }
-    if (Ads.isUserpicCostAllowed($form) &&
-        $form.field('picture').prop('checked')) {
+    if ($form.field('picture').prop('checked')) {
       params.picture = 1;
     }
     if (Aj.state.selectList) {
@@ -2388,8 +2381,7 @@ var NewAd = {
       placement: placement,
       device: device
     };
-    if (Ads.isUserpicCostAllowed($form) &&
-        $form.field('picture').prop('checked')) {
+    if ($form.field('picture').prop('checked')) {
       params.picture = 1;
     }
     if (Aj.state.selectList) {
@@ -2509,8 +2501,7 @@ var NewAd = {
       placement: placement,
       device: device
     };
-    if (Ads.isUserpicCostAllowed($form) &&
-        $form.field('picture').prop('checked')) {
+    if ($form.field('picture').prop('checked')) {
       params.picture = 1;
     }
     if (Aj.state.selectList) {
@@ -4461,8 +4452,7 @@ var EditAd = {
       active: active,
       views_per_user: views_per_user
     };
-    if (Ads.isUserpicCostAllowed($form) &&
-        $form.field('picture').prop('checked')) {
+    if ($form.field('picture').prop('checked')) {
       params.picture = 1;
     }
     if (Aj.state.selectList) {
