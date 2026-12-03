@@ -3287,6 +3287,15 @@ var BotTask = {
 
     if (!isNew) {
       $(document).on('click.curPage', '.js-editor-delete', function() {
+        var scheduleNames = Aj.state.taskScheduleNames || [];
+        if (scheduleNames.length) {
+          WebApp.showPopup({
+            title: uncleanHTML(l('WEB_TASK_DELETE_BLOCKED_TITLE')),
+            message: uncleanHTML(l('WEB_TASK_DELETE_BLOCKED_BODY', { schedule: scheduleNames[0] })),
+            buttons: [{ type: 'cancel' }]
+          });
+          return;
+        }
         WebApp.showPopup({
           title: uncleanHTML(l('WEB_TASK_DELETE_CONFIRM_TITLE')),
           message: uncleanHTML(l('WEB_TASK_DELETE_CONFIRM_BODY')),
