@@ -3292,7 +3292,7 @@ var BotTask = {
           WebApp.showPopup({
             title: uncleanHTML(l('WEB_TASK_DELETE_BLOCKED_TITLE')),
             message: uncleanHTML(l('WEB_TASK_DELETE_BLOCKED_BODY', { schedule: scheduleNames[0] })),
-            buttons: [{ type: 'cancel' }]
+            buttons: [{ type: 'ok' }]
           });
           return;
         }
@@ -3437,7 +3437,7 @@ var BotSchedule = {
       return;
     }
     if (Aj.state.scheduleTaskNames.indexOf(params.task) === -1) {
-      TWebApp.showErrorToast(l('WEB_TASK_NAME_INVALID'));
+      TWebApp.showErrorToast(l('WEB_SCHEDULE_TASK_NOT_FOUND', { task: params.task }));
       $('#schedule-task-input').focus();
       return;
     }
@@ -3452,7 +3452,7 @@ var BotSchedule = {
         throw new Error('Input must be an object');
       }
     } catch (e) {
-      TWebApp.showErrorToast(l('WEB_SCHEDULE_INPUT_INVALID'));
+      TWebApp.showErrorToast($('<textarea>').html(l('WEB_SCHEDULE_INPUT_INVALID')).val());
       if (BotSchedule.cm) BotSchedule.cm.focus();
       return;
     }
