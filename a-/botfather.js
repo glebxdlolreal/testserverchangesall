@@ -3313,8 +3313,12 @@ var BotTask = {
 
 var BotSchedule = {
   initialSnapshot: '',
+  cm: null,
+  guarded: null,
 
   init() {
+    BotSchedule.initInputEditor();
+
     $('#schedule-name').on('input', function() {
       var filtered = $(this).val().replace(/[^a-zA-Z0-9_-]/g, '');
       $(this).val(filtered);
@@ -3344,12 +3348,57 @@ var BotSchedule = {
     }
   },
 
+  initInputEditor() {
+    var el = document.getElementById('schedule-input-editor');
+    if (!el) return;
+
+    var taskName = Aj.state.scheduleTask || 'task';
+    BotSchedule.cm = CodeMirror(el, {
+      mode: 'javascript',
+      theme: 'custom',
+      lineNumbers: false,
+      matchBrackets: true,
+      autoCloseBrackets: true,
+      indentUnit: 2,
+      tabSize: 2,
+      lineWrapping: true,
+      guardedRegion: {
+        prefix: taskName + '({',
+        suffix: '})',
+        placeholder: l('WEB_CONSOLE_PLACEHOLDER'),
+      },
+    });
+    BotSchedule.guarded = BotSchedule.cm.getGuardedRegion();
+
+    var inputJson = (Aj.state.scheduleInputJson || '{}').trim();
+    var editable = '';
+    if (inputJson.charAt(0) === '{' && inputJson.charAt(inputJson.length - 1) === '}') {
+      editable = inputJson.slice(1, -1).trim();
+    }
+    BotSchedule.guarded.setEditable(editable);
+
+    $(document).on('click.curPage', '.js-schedule-task-item', function() {
+      var taskName = this.dataset.value;
+      Aj.state.scheduleTask = taskName;
+      $('.js-schedule-task-value').text(taskName);
+      $('li.selected:has(.js-schedule-task-item)').removeClass('selected');
+      $(this).parent().addClass('selected');
+      BotSchedule.guarded.setPrefix(taskName + '({');
+    });
+  },
+
+  getInputJson() {
+    if (!BotSchedule.guarded) return Aj.state.scheduleInputJson || '{}';
+    var editable = BotSchedule.guarded.getEditable().trim();
+    return editable ? '{' + editable + '}' : '{}';
+  },
+
   getParams() {
     return {
       name: $('#schedule-name').length ? $('#schedule-name').val().trim() : Aj.state.scheduleName,
-      task: $('#schedule-task').val() || '',
+      task: Aj.state.scheduleTask || '',
       cron: $('#schedule-cron').val().trim(),
-      input: $('#schedule-input').val().trim() || '{}',
+      input: BotSchedule.getInputJson(),
       enabled: $('.js-schedule-enabled .tm-toggle').hasClass('tm-toggle-on') ? 1 : 0,
     };
   },
@@ -3373,7 +3422,7 @@ var BotSchedule = {
       }
     } catch (e) {
       TWebApp.showErrorToast(l('WEB_SCHEDULE_INPUT_INVALID'));
-      $('#schedule-input').focus();
+      if (BotSchedule.cm) BotSchedule.cm.focus();
       return;
     }
 
