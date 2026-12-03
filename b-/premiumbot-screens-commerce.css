@@ -1,20 +1,11 @@
-/* Screens for gifts, Stars and giveaways (design.md §8.7–8.9, §11). The effects own the stage (fx.css): it follows
-   the theme and colours the text on it. This file keeps the screens on the 4 px grid (§11.3). */
-
-/* The hero rhythm on the stage: 24 px from the header to the mark (the stage's 16 and the hero's 8), 16 to the
-   title, 8 to the subtitle, then 32 to the first section, counting the sheet's 24 px rise and its 8 px padding. */
 .commerce-stage .hero {
   padding-bottom: var(--space-24);
 }
 
-/* A failed load fills the screen and covers its bottom padding. */
 .commerce-stage.fx-stage--fill {
   margin-bottom: -16px;
 }
 
-/* Centred content lands between grid lines on most viewports. Where CSS can round, the stage takes the viewport
-   height under the top safe areas (fx.css) rounded down to 8 px and the content sits at a grid step a little above the
-   middle. */
 @supports (padding-top: round(down, 100vh, 8px)) {
   .commerce-stage.fx-stage--fill {
     min-height: round(down, var(--fx-fill-height), 8px);
@@ -22,19 +13,14 @@
 
 }
 
-/* A banner under a full-screen stage clears the stage's pull into the bottom padding. */
 .commerce-stage.fx-stage--fill + .screen-banner {
   padding-top: 32px;
 }
 
-/* The sheet (fx.css) rises over the stage; it also has to paint over the stage's content layer. */
 .commerce-sheet {
   z-index: 1;
 }
 
-/* Gifting Premium: its two screens take the paywall's build, the hero on the paywall's rhythm over tiles and the
-   docked bar. The block is a column as tall as the viewport under the screen's 16 px top padding, and the bar takes
-   the far end of its sheet: the entry, which is shorter than the viewport, still docks its button. */
 .commerce--gift.tone-premium {
   display: flex;
   flex-direction: column;
@@ -51,33 +37,23 @@
   margin-top: auto;
 }
 
-/* Nothing runs under the entry's bar, and a line over it would cut the screen's end off as a slab: it drops the pay
-   bar's hairline, as a state screen's bar does. */
 .commerce--gift.tone-premium .pm-picker > .cta-bar {
   box-shadow: none;
 }
 
-/* The hero: the object's 120 px box 16 under the header, which the screen pads, 16 to the title, 8 to the words,
-   then 20 to the first tile or to the header over it, of which the sheet pads 8. */
 .commerce--gift.tone-premium .hero {
   padding-top: 0;
   padding-bottom: var(--space-12);
 }
 
-/* Apple's Title 1 is 28/34, which leaves all that follows 2 px off the grid: here it takes a 36 px line. */
 .platform-ios .commerce--gift.tone-premium .hero-title {
   line-height: calc(36.005 / 28);
 }
 
-/* The entry's object is Telegram's gift art in the mark's box. The box shows nothing until the file has drawn: the
-   fallback glyph is for a box whose animation cannot play, which holds no canvas (premiumbot-lottie.js). */
 .commerce--gift.tone-premium .lottie:has(> canvas):not(.is-ready) > .lottie-fallback {
   visibility: hidden;
 }
 
-/* A duration is the paywall's plan tile (components.css). What it has and a plan has not is its saving in money,
-   shown: the caption under its name, on a caption's one line and in a caption's ink, as the tile's one hue belongs
-   to its pill and its price. */
 .commerce--gift.tone-premium .cell--plan .plan-saving {
   color: var(--secondary-text);
   font-weight: var(--fw-caption);
@@ -86,9 +62,6 @@
   white-space: nowrap;
 }
 
-/* The recipients follow the durations at 24 in place of a section's 32, and the last tile keeps the 12 px a whole
-   tile keeps clear of the bar: on a phone with a home indicator one recipient then fits the first screen with
-   nothing to scroll, its tile 14 clear of the bar, and a second one starts under the bar. */
 .commerce--gift.tone-premium .plans {
   margin-bottom: var(--space-24);
 }
@@ -97,19 +70,14 @@
   margin-bottom: var(--space-12);
 }
 
-/* A recipient's tile is built as a row with an icon tile is: the avatar takes that tile's 32 px box, so the names
-   stand on the line the durations' names start on. */
 .commerce--gift.tone-premium .cell--peer {
   --avatar-size: var(--tile-box);
 }
 
-/* At that size the initials are 13 px: semibold keeps them whole on the palette's light discs. */
 .commerce--gift.tone-premium .cell--peer .avatar {
   font-weight: var(--fw-strong);
 }
 
-/* Where the client's picker stays silent the script offers the bot in the sheet, under the row it could not serve
-   (premiumbot.js offerBotInPage): a tile of the row's build, 16 under it. */
 .commerce--gift.tone-premium .pm-picker-legacy {
   margin: calc(-1 * var(--space-16)) var(--section-inset) var(--section-gap);
 }
@@ -122,7 +90,6 @@
   font-weight: var(--fw-title);
 }
 
-/* Tile sections: the tiles are the islands, straight on the page; the section's body is no surface of its own. */
 .section--tiles .section-body {
   overflow: visible;
   border-radius: 0;
@@ -130,21 +97,15 @@
   box-shadow: none;
 }
 
-/* The Stars screens take the paywall's hero: the golden star 16 px under the header, 16 to the title, 8 to the
-   words, then 20 to what follows, of which the sheet under the hero pads 8. Gold is their one hue. */
 .commerce.tone-stars .hero {
   padding-top: 0;
   padding-bottom: var(--space-12);
 }
 
-/* Apple's Title 1 is 28/34, which leaves all that follows 2 px off the grid: here it takes a 36 px line. */
 .platform-ios .commerce.tone-stars .hero-title {
   line-height: calc(36.005 / 28);
 }
 
-/* The balance is the screen's value where another screen has its title: the figure in the title's size and weight,
-   in the values' gold and with the title's glow in that gold. Its star stands 4 px before it in a box one figure
-   size square, of which the star fills the height of a digit. */
 .commerce--stars .hero-title {
   --title-gradient: none;
   --title-glow: drop-shadow(0 0 10px rgba(255, 196, 61, 0.3));
@@ -163,13 +124,10 @@
   height: 1em;
 }
 
-/* On Buy Stars the tile that leads to gifting is one more tile in the packs' stack, 16 px under their last row. */
 .commerce--stars .section--tiles:not(:last-child) {
   margin-bottom: var(--space-16);
 }
 
-/* Gifting Stars: the block is a column as tall as the viewport under the screen's 16 px top padding, and the docked
-   bar takes the far end of its sheet, so the entry, which is shorter than the viewport, still docks its button. */
 .commerce--gift.tone-stars {
   display: flex;
   flex-direction: column;
@@ -186,20 +144,14 @@
   margin-top: auto;
 }
 
-/* The recipient's tile is built as a row with an icon tile is: the avatar takes that tile's 32 px box, so the name
-   stands on the line Choose Recipient stood on. */
 .commerce--gift.tone-stars .cell--peer {
   --avatar-size: var(--tile-box);
 }
 
-/* The packs' header stands 36 px under the recipient's tile, a tile's 16 and a header's 20: on a phone the first
-   screen then ends after the third row of packs, and the fourth starts under it, not on its last line. */
 .commerce--gift.tone-stars .section--tiles + .section--tiles {
   margin-top: var(--space-4);
 }
 
-/* Where the client's picker stays silent the page script offers the bot under the row: a line of words, then its
-   link, which stands 16 px under them as one more tile of the row's build, inside the gutters. */
 .commerce--gift.tone-stars .pm-picker-legacy {
   margin: calc(-1 * var(--space-16)) var(--section-inset) var(--section-gap);
 }
@@ -212,23 +164,16 @@
   font-weight: var(--fw-title);
 }
 
-/* Stars packs: two columns of tiles 12 px apart, each exactly as tall as its three lines with 12 px over and under
-   them, 88 in all: the gold cluster, the amount, and under it the price. The amount is the tile's value: how many
-   Stars, in the value's size and gold, and the word after the figure a caption. The price is a caption too, in the
-   readable grey: what a pack costs is read second. */
 .pack-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-12);
 }
 
-/* The popular pack's pill, in the first row, needs room under the section header. */
 .pack-grid.has-top-tab {
   padding-top: var(--space-8);
 }
 
-/* A press answers by tone, as a plan tile's does on the paywall, and nothing scales: the tile takes its stronger
-   surface at once and gives it back softly. */
 :is(.pack-tile, .pack-more).fx-press {
   transition: background-color 320ms var(--fx-out);
 }
@@ -249,7 +194,6 @@
   text-align: start;
 }
 
-/* The figure and its word sit on one baseline; a word with no room beside a long figure goes under it. */
 .pack-count {
   display: flex;
   flex-wrap: wrap;
@@ -272,7 +216,6 @@
   letter-spacing: 0;
 }
 
-/* A price too long for its tile breaks onto a second line rather than run out of it. */
 .pack-price {
   max-width: 100%;
   overflow-wrap: break-word;
@@ -283,9 +226,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The popular pack is the recommendation, and gold says so, as on the plan tile that is recommended and chosen: the
-   white wash over the surface and the 1.5 px ring in place of the hairline, and the pill on the top edge, a full
-   pill tall, half of it over the edge, at the tile's end: the start holds the cluster, right under the edge. */
 .pack-tile.plan-emphasis--strong {
   background-image: linear-gradient(var(--chosen-veil), var(--chosen-veil));
   box-shadow: inset 0 0 0 1.5px var(--value-gold);
@@ -295,13 +235,11 @@
   top: calc(var(--fs-badge) * var(--lh-pill) / -2);
   inset-inline: auto var(--space-12);
   height: calc(var(--fs-badge) * var(--lh-pill));
-  background: var(--value-gold);
-  color: var(--gold-ink);
+  background: linear-gradient(var(--gold-lit), var(--gold-deep));
+  color: var(--button-text);
+  text-shadow: var(--gold-shade);
 }
 
-/* The pill stands 12 px over its tile's top edge and clears the row above by 8, so that row is 20 px away. Every
-   row of a grid that holds the popular pack keeps that step, the plan tiles' own: a wider step over the one row
-   read as a slip. An engine without :has() widens the one row, as before. */
 .pack-grid:has(> .plan-emphasis--strong) {
   row-gap: calc(var(--space-16) + var(--space-4));
 }
@@ -313,8 +251,6 @@
   }
 }
 
-/* While a pack's invoice opens, the spinner stands on the price's line, in its place: 20 px on a 16 px line, so 2 px
-   past it above and below. */
 .pack-busy {
   position: absolute;
   inset-inline-start: var(--space-12);
@@ -332,8 +268,6 @@
   visibility: hidden;
 }
 
-/* What opens the rest of the packs is a tile of its own across both columns, as tall as a one-line tile, its label
-   in the title weight and the blue of an action. */
 .pack-more {
   grid-column: 1 / -1;
   min-height: 52px;
@@ -350,12 +284,6 @@
   background-color: var(--hover-bg);
 }
 
-/* Giveaways. The switch between the prizes (.segmented, two links) and the winners count (.chips, radios) are one
-   control: a glass track 40 px tall with the tiles' hairline and the choices side by side in it, each a capsule 32 px
-   tall, 4 px inside the track. The chosen one is the pay button's capsule, its blues under the navy label, a layer
-   that fades in under the label; the others keep a white label on the glass. A choice is its whole column of the
-   track, 40 px under the finger. All the winners counts fit the row, and a longer server list scrolls sideways. A
-   switch with one segment is no choice and is not shown. */
 :is(.segmented, .chips) {
   display: grid;
   grid-auto-columns: minmax(44px, 1fr);
@@ -405,20 +333,18 @@
   transition: color 160ms ease-out;
 }
 
-/* The pay button's fill and the light inside its top edge (screens-subscription.css .cta-button). */
 :is(.segment-face, .chip-face)::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: linear-gradient(rgba(108, 199, 255, 0.6), rgba(30, 124, 255, 0.6)) var(--tone-solid);
+  background: var(--tone-light) var(--tone-solid);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
   opacity: 0;
   transition: opacity 160ms ease-out;
 }
 
-/* A segment that is a link to its page has no input: it carries the state as .is-active and takes the focus itself. */
 .segment.is-active .segment-face,
 .cell-input:checked + :is(.segment-face, .chip-face) {
   color: var(--tone-solid-ink);
@@ -429,12 +355,9 @@
   opacity: 1;
 }
 
-/* On a giveaway the switch's capsule wears its prize: Premium's blue to violet, its star's own colours, under the
-   navy label, or the Stars' gold under the ink that stands on gold. The two fills are named once, since the capsule
-   that slides from one prize to the other changes from one fill to the other on its way (fx.css .segment-thumb). */
 .commerce--giveaway {
-  --prize-premium: linear-gradient(100deg, #55a5ff, #8a80ff 60%, #a767ff);
-  --prize-stars: linear-gradient(#ffd964, #f6a51d);
+  --prize-premium: var(--premium-fill);
+  --prize-stars: linear-gradient(var(--gold-lit), var(--gold-deep));
 }
 
 .commerce--giveaway-premium .segment.is-active .segment-face::before {
@@ -445,8 +368,8 @@
   background: var(--prize-stars);
 }
 
-.commerce--giveaway-stars .segment.is-active .segment-face {
-  color: var(--gold-ink);
+.commerce--giveaway-stars .segment.is-active {
+  text-shadow: var(--gold-shade);
 }
 
 .segment:focus-visible .segment-face,
@@ -460,10 +383,6 @@
   background-color: var(--pressed);
 }
 
-/* The giveaway screens wear the paywall's hero (premiumbot.css .home--paywall): the object 16 px under the header, 16
-   to the title on its 36 px line, 8 to the words, then 20 to the switch, of which the sheet pads 8. A header is a
-   caption on every platform, as written, on the line a tile's content starts on, 8 px over its tiles; a group stands
-   16 px under the switch or the tile before it, the step between tiles. */
 .commerce--giveaway .hero {
   padding-top: 0;
   padding-bottom: var(--space-12);
@@ -477,14 +396,10 @@
   margin-bottom: var(--space-16);
 }
 
-/* The chosen channel is a fact in a tile of its own, 60 px tall. Its avatar takes an icon tile's box, so its name
-   starts on the line the names of the tiles around it start on. */
 .commerce--giveaway .cell--peer {
   --avatar-size: var(--tile-box);
 }
 
-/* An option is the paywall's plan tile. The page script writes its caption and its price: each keeps its line until
-   then, so a tile has its height and its baseline from the first frame. */
 .commerce--giveaway .plan-total {
   min-height: calc(var(--fs-small) * var(--lh-small));
 }
@@ -493,9 +408,6 @@
   content: '\200b';
 }
 
-/* An option's value is what the host gives away, a duration or an amount of Stars. Its price is read second: a size
-   under the body in the caption grey, at the tile's end on the name's baseline. The pay button states the total. A
-   tile of one line is 48 tall, its line on the centre. */
 .commerce--giveaway .cell--plan {
   min-height: 48px;
   align-content: center;
@@ -513,13 +425,32 @@
   letter-spacing: 0;
 }
 
-/* Stars take gold, their one hue: a Stars option's amount, as on a pack's tile, its chosen ring and disc, as on a
-   recommended plan, and each winner's share in the row of facts under them. The amount is the figure in the
-   value's size with the word after it a caption. */
+@supports (top: 1cap) {
+  .commerce--giveaway .cell--plan.plan-lines--one {
+    align-items: center;
+  }
+
+  .commerce--giveaway .plan-lines--one .plan-rate-line {
+    font-size: var(--fs-sub);
+    line-height: var(--lh-sub);
+  }
+
+  .commerce--giveaway .plan-lines--one :is(.cell-title, .plan-rate-line) {
+    margin-block: calc(0.5cap - 0.5lh);
+  }
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .commerce--giveaway .plan-lines--one .cell-title {
+    display: block;
+    margin-block: 0;
+    text-box: trim-both cap alphabetic;
+  }
+}
+
 .commerce--giveaway-stars .cell--plan {
   --plan-hue: var(--value-gold);
   --plan-disc: var(--disc-gold);
-  --plan-check: var(--gold-ink);
 }
 
 .commerce--giveaway-stars .cell--plan .cell-title {
@@ -546,9 +477,6 @@
   font-weight: var(--fw-title);
 }
 
-/* The line under the winners track says what the choice gives: a fact to read, in the caption grey. For a lone count
-   the script hides it, and its box with it, and states the count as a row of facts, which it builds without the
-   island's class: a tile all the same. */
 .giveaway-boosts {
   color: var(--secondary-text);
 }
@@ -563,11 +491,6 @@
   box-shadow: var(--island-shadow);
 }
 
-/* The entry's notes. The first, on who can host, is a caption under the tiles, and the section of tiles gives up its
-   foot to what follows it. Where the client's picker stays silent the script puts its line under that note, a message
-   to read and so in the caption grey, and its link comes next, one more tile. The second note says what follows the
-   payment. It stands right under the first, a second paragraph of the same caption, 8 px down: set at the foot of
-   the screen it left the two notes a screen's height apart with nothing between them. */
 .commerce--giveaway .section:has(+ .section > .section-footer:first-child) {
   margin-bottom: 0;
 }
@@ -588,9 +511,6 @@
   font-weight: var(--fw-title);
 }
 
-/* The block is a column as tall as the viewport less the screen's own paddings (base.css .screen): 16 px at the top
-   and its foot, which is none under a pay bar. So an options page shorter than the screen still docks its bar at the
-   bottom. The sheet takes what the stage leaves. */
 .commerce--giveaway {
   --gw-foot: calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px) + var(--page-end, var(--space-16)) + var(--main-total-room, 0px));
   display: flex;
@@ -617,4 +537,3 @@
 .commerce--giveaway .cta-bar {
   margin-top: auto;
 }
-

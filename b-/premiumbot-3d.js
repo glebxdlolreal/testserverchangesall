@@ -1,20 +1,12 @@
-/* Premium Bot Mini App 3D mark: Telegram's GLIcon/Icon3D (org/telegram/ui/Components/Premium/GLIcon)
-   ported to plain WebGL 1, vanilla JavaScript, no build step.
-   Source of geometry, textures and shaders: static/telegram/resources/premiumbot/3d/ (unchecked, as upstream). */
-/* The site's loader may run this file again in a document that already has it: the first run stays, with the marks
-   it holds, so a page change keeps them. */
 window.Premium3D = window.Premium3D || (function() {
   'use strict';
 
-  // Deployments and standalone playgrounds may override the root before this script runs.
   var ASSETS_BASE = window.PMA_ASSETS_BASE || '/resources/premiumbot/3d/';
   var instances = [];
-  // Marks whose page is gone, each kept for a moment in case the next page has a slot for its kind (park, adopt).
-  var parked = [];
-  // Both stars are drawn from the same files.
-  var assetCache = null;
 
-  // ===== Small math and color helpers (from fx/motion.ts and fx/palette.ts) =====
+  var parked = [];
+
+  var assetCache = null;
 
   function clamp(value) {
     return Math.min(Math.max(value, 0), 1);
@@ -84,13 +76,10 @@ window.Premium3D = window.Premium3D || (function() {
     return t;
   };
 
-  // PremiumStarComponent.setupShineAnimation (Telegram iOS): the light band's u + v.
   function shineAt(seconds) {
     var cycle = seconds < 1 ? 0 : (seconds - 1) % 4;
     return 2 * (0.87 - 1 + 1.6 * EASE_OUT(Math.min(Math.max((cycle - 1.1) / 0.9, 0), 1)));
   }
-
-  // ===== Mesh replay from Telegram's ObjLoader tables (native3d/binobj.ts parseMesh) =====
 
   var MESH_MAGIC = 0x4853454d;
   var MESH_PLANES = 1;
@@ -143,16 +132,58 @@ window.Premium3D = window.Premium3D || (function() {
     return { positions: positions, uvs: uvs, normals: normals, indices: indices };
   }
 
-  // ===== Idle/drag/tap motion, GLIconTextureView's (native3d/animator.ts) =====
-
   function around(d) {
     return (((d % 360) + 540) % 360) - 180;
   }
 
+  var SCROLL_DEG = 1;
+  var SCROLL_TOP = 720;
+  var SCROLL_ON = 48;
+  var SCROLL_PACE_MS = 50;
+  var SCROLL_GRIP_MS = 90;
+  var SCROLL_COAST_MS = 220;
+  var SCROLL_REST_MS = 64;
+
+  var LAND = { slow: 900, least: 450, most: 800 };
+  var FLING = { slow: 1250, least: 450, most: 1600, top: 2000, pace: 80 };
+
+  function landing(angle, speed, by) {
+    var reach = Math.min((speed * speed) / (2 * by.slow), (Math.abs(speed) * by.most) / 2000) * (speed < 0 ? -1 : 1);
+    var span = 360 * Math.round((angle + reach) / 360) - angle;
+    var ease = by.least + ((LAND.most - by.least) * Math.min(Math.abs(span), 180)) / 180;
+    var steady = speed * span > 0 ? (2000 * span) / speed : Infinity;
+    var ms = steady > by.most ? ease + ((by.most - ease) * by.most) / steady : Math.max(steady, by.least);
+    var lead = (speed * ms) / 1000;
+    return {
+      ms: ms,
+      path: function(t) {
+        return angle + lead * t * (1 - t) * (1 - t) + span * t * t * (3 - 2 * t);
+      },
+      speed: function(t) {
+        return ((lead * (1 - t) * (1 - 3 * t) + 6 * span * t * (1 - t)) * 1000) / ms;
+      }
+    };
+  }
+
+  var medal = function(t) {
+    var u = Math.pow(t, 1.25);
+    var over = Math.exp(-4.5 * u) * (Math.cos(3.83 * u) + 1.174 * Math.sin(3.83 * u));
+    return 1 - over * (u < 0.82 ? 1 : 1 - smoothstep((u - 0.82) / 0.18));
+  };
+
   function iconMotion(kind, now) {
-    var m = { angleX: 0, angleY: 0, angleX2: 0 };
+
+    var m = { angleX: 0, angleY: 0, angleX2: 0, angleS: 0 };
     var set = null;
     var back = null;
+
+    var roll = null;
+
+    var scroll = { top: NaN, at: 0, pace: 0, speed: 0, still: 0, held: false };
+
+    var pace = { angle: 0, at: 0, rate: 0 };
+
+    var gone = false;
     var idleAt = now + 2000;
     var pointer = 0;
     var order = kind === 'coin' ? [0] : [0, 1, 2, 3, 4];
@@ -203,11 +234,23 @@ window.Premium3D = window.Premium3D || (function() {
           continue;
         }
         var f = ease(Math.min(elapsed / duration, 1));
+        if (typeof v === 'function') {
+
+          m[prop] = v(f);
+          continue;
+        }
         var n = v.length - 1;
         var i = Math.min(Math.floor(Math.min(Math.max(f, 0), 1) * n), n - 1);
         m[prop] = v[i] + (v[i + 1] - v[i]) * (f * n - i);
       }
       return ended;
+    };
+
+    var letGo = function(now) {
+      var run = landing(m.angleS, scroll.speed, LAND);
+      scroll.held = false;
+      scroll.pace = scroll.speed = 0;
+      roll = { start: now, run: run, tracks: [['angleS', run.path, run.ms, linear]] };
     };
     var startIdle = function(start) {
       var i = order[pointer++];
@@ -222,7 +265,7 @@ window.Premium3D = window.Premium3D || (function() {
       if (i === 0 && pull === 0 && kind !== 'coin') {
         play(start, [['angleY', [y, 48], 2300, EASE_OUT_QUINT], ['angleY', [48, 0], 500, overshoot, 2300]]);
       } else if (i === 0) {
-        // pullAnimation starts this turn from angleY, 0 at rest.
+
         play(start, [['angleX', [y, turn], 3000, EASE_OUT_QUINT], ['angleX', [turn, 0], 1000, overshoot, 3000]]);
       } else if (i === 1) {
         play(start, [['angleX', [x, 360], 8000, EASE_DEFAULT]]);
@@ -240,12 +283,20 @@ window.Premium3D = window.Premium3D || (function() {
     };
 
     return {
-      get angleX() { return m.angleX; },
+      get angleX() { return m.angleX + m.angleS; },
       get angleY() { return m.angleY; },
       get angleX2() { return m.angleX2; },
       tick: function(now) {
         var dead = true;
         var active;
+        if (roll && advance(roll, now)) {
+
+          roll = null;
+          m.angleS = 0;
+          if (idleAt !== null) {
+            idleAt = Math.max(idleAt, now + 2000);
+          }
+        }
         if (set) {
           active = set;
           dead = advance(active, now);
@@ -261,48 +312,127 @@ window.Premium3D = window.Premium3D || (function() {
             back = null;
           }
         }
-        if (dead && idleAt !== null && now >= idleAt) {
+        if (dead && idleAt !== null && now >= idleAt && !roll && !scroll.held) {
           idleAt = null;
           startIdle(now);
         }
+        var dt = now - pace.at;
+        if (dt > 0) {
+
+          pace.rate += ((around(m.angleX - pace.angle) * 1000) / dt - pace.rate) * (1 - Math.exp(-dt / FLING.pace));
+        }
+        pace.angle = m.angleX;
+        pace.at = now;
+      },
+
+      scroll: function(now, top) {
+        var s = scroll;
+        var dt = now - s.at;
+        var moved = top - s.top;
+        s.at = now;
+        s.top = top;
+
+        if (gone || !(dt > 0) || moved !== moved) {
+          return;
+        }
+        s.pace += ((moved * 1000) / dt - s.pace) * (1 - Math.exp(-dt / SCROLL_PACE_MS));
+        var drive = SCROLL_TOP * Math.tanh((SCROLL_DEG * s.pace) / SCROLL_TOP);
+        s.still = moved && Math.abs(drive) >= SCROLL_ON / 2 ? 0 : s.still + dt;
+        if (!s.held) {
+          if (!moved || Math.abs(drive) < SCROLL_ON) {
+            return;
+          }
+
+          s.held = true;
+          s.speed = roll ? roll.run.speed(Math.min((now - roll.start) / roll.run.ms, 1)) : 0;
+          roll = null;
+        }
+        if (s.still >= SCROLL_REST_MS) {
+
+          letGo(now - dt);
+          return;
+        }
+        var slows = drive * s.speed >= 0 && Math.abs(drive) < Math.abs(s.speed);
+        s.speed += (drive - s.speed) * (1 - Math.exp(-dt / (slows ? SCROLL_COAST_MS : SCROLL_GRIP_MS)));
+        m.angleS += (s.speed * dt) / 1000;
+      },
+
+      settle: function(now, carry) {
+        scroll.top = NaN;
+        if (scroll.held) {
+          if (!carry) {
+            scroll.speed = 0;
+          }
+          letGo(now);
+        }
       },
       down: function() {
-        // GestureDetector.onDown: a held finger drops the spring-back and the idles.
+
         set = null;
         back = null;
         idleAt = null;
+        pace.rate = 0;
       },
-      // GestureDetector.onScroll distances, in device pixels.
+
       drag: function(distanceX, distanceY) {
         m.angleX += distanceX * 0.5;
         m.angleY += distanceY * 0.05;
       },
-      up: function(now) {
-        startBack(now);
+
+      up: function(now, carry) {
+        if (!carry) {
+          startBack(now);
+          return;
+        }
+        var run = landing(m.angleX, Math.max(-FLING.top, Math.min(FLING.top, pace.rate)), FLING);
+        back = null;
+        play(now, [['angleX', run.path, run.ms, linear], ['angleX2', [m.angleX2, 0], 600, overshoot], ['angleY', [m.angleY, 0], 600, overshoot]]);
       },
-      // One whole turn about the upright axis, from where the mark stands to where it rests: a star that takes the
-      // other star's place changes its kind in this turn (adopt). `way` is 1 or -1.
+
+      flight: function(now, ms) {
+        var from = around(m.angleX);
+        var back360 = Math.abs(pace.rate) > 180 ? pace.rate < 0 : from < -90;
+        var span = (back360 ? -360 : 360) - from;
+        var lead = (pace.rate * ms) / 1000;
+        set = back = null;
+        idleAt = null;
+        m.angleX = from;
+        play(now + 16, [
+          ['angleX', function(t) { return from + span * medal(t) + lead * t * (1 - t) * (1 - t); }, ms, linear],
+          ['angleY', [m.angleY, 0], 400, EASE_OUT],
+          ['angleX2', [m.angleX2, 0], 400, EASE_OUT]
+        ]);
+      },
+
       turn: function(now, way) {
         set = back = null;
         idleAt = null;
         play(now + 16, [['angleX', [m.angleX, 360 * way], 760, EASE_DEFAULT], ['angleY', [m.angleY, 0], 400, EASE_OUT]]);
       },
-      // A quarter turn about the upright axis to the mark's edge, gathering speed, and from the other edge back to
-      // rest: the mark gives its place to another object, or takes one's (leave, arrive). `way` is 1 or -1, and
-      // `wait` holds the mark on its edge until the other object has reached its own.
-      // The mark stays on its edge once it is there, with no turn back and no idle to follow.
+
       away: function(now, way, ms) {
         back = null;
         idleAt = null;
+
+        var turned = around(m.angleS);
+        var to = m.angleX + 90 * way + (90 - turned * way < 45 ? 180 * way : 0);
+        m.angleX += turned;
+        m.angleS = 0;
+        roll = null;
+        scroll.held = false;
+        gone = true;
         set = {
           start: now + 16,
-          tracks: [['angleX', [m.angleX, m.angleX + 90 * way], ms, EASE_IN], ['angleY', [m.angleY, 0], ms, EASE_OUT]],
+          tracks: [['angleX', [m.angleX, to], ms, EASE_IN], ['angleY', [m.angleY, 0], ms, EASE_OUT]],
           done: null
         };
       },
       come: function(now, way, ms, wait) {
-        set = back = null;
+        set = back = roll = null;
         idleAt = null;
+        scroll.held = false;
+        scroll.top = NaN;
+        m.angleS = 0;
         m.angleX = -90 * way;
         m.angleY = 0;
         play(now + 16, [['angleX', [-90 * way, 0], ms, EASE_OUT, wait]]);
@@ -325,8 +455,6 @@ window.Premium3D = window.Premium3D || (function() {
       }
     };
   }
-
-  // ===== The 3D icon (native3d/icon3d.ts) =====
 
   var GRADIENT = { star: '#a767ff #55a5ff', golden: '#fec846 #ec920a' };
   var LIGHT_STAR = { gradient: '#3d8bff #6b4dff', rest: 0.1, turn: 2.2, glint: '#bfdeff', behind: '#5c48ff', page: 0.1 };
@@ -355,7 +483,6 @@ window.Premium3D = window.Premium3D || (function() {
     });
   }
 
-  // SvgHelper.getBitmap(R.raw.start_texture, 240, 240, Color.WHITE) of the 1024 x 1024 file.
   function starTexture() {
     return getAsset('start_texture.svg').then(function(svg) {
       var canvas = document.createElement('canvas');
@@ -371,8 +498,6 @@ window.Premium3D = window.Premium3D || (function() {
 
   var FRAG_COLOR = 'gl_FragColor = mix(premium_star(), golden_star(), golden);';
 
-  // fragment4.glsl plus the iOS star's shine (shineAt) along u + v = u_shine, a broader front lobe, the fixed
-  // highlight and LIGHT_STAR's two turn lights (native3d/icon3d.ts withShine).
   function withShine(fragment) {
     return fragment
       .replace('pow(specComp3, max(1., 30.))', 'pow(specComp3, max(1., 20.))')
@@ -429,7 +554,6 @@ window.Premium3D = window.Premium3D || (function() {
     return out;
   }
 
-  // `shown` starts the icon at full alpha; otherwise its first frames fade it in.
   function createIcon(gl, kind, assets, shown) {
     if (gl.isContextLost()) {
       return null;
@@ -483,7 +607,6 @@ window.Premium3D = window.Premium3D || (function() {
       })
     };
 
-    // As GLUtils.texImage2D uploads Android's premultiplied bitmaps.
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
     var texture = function(unit, source, clamp, existing) {
@@ -517,7 +640,7 @@ window.Premium3D = window.Premium3D || (function() {
 
     var background = null;
     var backgroundTexture = null;
-    // perspectiveM(53.13°, w / h, 1, 200) × setLookAtM(eye 0 0 100), which is a translation.
+
     var p = 1 / Math.tan((53.13 * Math.PI) / 360);
     var pv = new Float32Array([0, 0, 0, 0, 0, p, 0, 0, 0, 0, -201 / 199, -1, 0, 0, (201 * 100 - 400) / 199, 100]);
     var world = new Float32Array(16);
@@ -531,8 +654,7 @@ window.Premium3D = window.Premium3D || (function() {
     var lastY = 0;
 
     return {
-      // The star between its two kinds: the shader's own mix of the two stars and the colours of their gradients,
-      // `mix` of the way from `from` to `to`. At the end the icon is of the kind it has turned into.
+
       tint: function(from, to, mix) {
         var a = GRADIENT[from].split(' ');
         var b = GRADIENT[to].split(' ');
@@ -559,7 +681,7 @@ window.Premium3D = window.Premium3D || (function() {
         });
         gl.uniform1f(u('u_rest'), light ? LIGHT_STAR.rest : 0.9);
         gl.uniform1f(u('u_turn'), light ? LIGHT_STAR.turn : 0);
-        // GLIconRenderer.isDarkBackground; the front lobe, raised from upstream's 0.2, is the light at rest.
+
         gl.uniform1f(u('spec1'), dark ? 1 : 2);
         gl.uniform1f(u('spec2'), 0.3);
       },
@@ -574,7 +696,7 @@ window.Premium3D = window.Premium3D || (function() {
           background = null;
         }
         pv[0] = p / (w / h);
-        // translateM(0, angleX2, 0) × rotateM(-angleY - headerTilt, x) × rotateM(-angleX - angleX3, y).
+
         var a = (-(f.angleY + f.pitch) * Math.PI) / 180;
         var b = (-(f.angleX + f.yaw) * Math.PI) / 180;
         var ca = Math.cos(a);
@@ -616,18 +738,20 @@ window.Premium3D = window.Premium3D || (function() {
         gl.uniform1i(u('modelIndex'), 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, model.indices);
         gl.drawElements(gl.TRIANGLES, model.count, model.type, 0);
-        // Per frame, as in Icon3D.draw, at most 60 a second (frameGate).
+
         enterAlpha = Math.min(1, enterAlpha + 16 / 220);
         xOffset = (xOffset + 0.0005) % 1;
       }
     };
   }
 
-  // ===== Stage instances =====
-
-  // One live list: every frame asks it, and destroy() can only take the listener off the list that has it.
   var motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
-  // Telegram's own flag, apart from the page's visibility: a minimised Mini App stays "visible".
+
+  var pageTop = 0;
+  function readScroll() {
+    pageTop = window.pageYOffset;
+  }
+
   var active = true;
 
   function prefersReducedMotion() {
@@ -638,7 +762,6 @@ window.Premium3D = window.Premium3D || (function() {
     return window.Telegram && window.Telegram.WebApp;
   }
 
-  // At most 60 frames a second at any display rate, on the display's own ticks (fx/motion.ts frameGate).
   function frameGate() {
     var step = 1000 / 60;
     var next = 0;
@@ -655,20 +778,15 @@ window.Premium3D = window.Premium3D || (function() {
     return document.documentElement.classList.contains('theme-dark');
   }
 
-  // The page's own ground as #rrggbb (premiumbot-tokens.css --page). The app paints one night palette whatever the
-  // client's theme is, so the star takes this and never a colour of Telegram's theme: a light client's white would
-  // show through the glass.
   function pageHex() {
     var value = getComputedStyle(document.documentElement).getPropertyValue('--page').trim();
     return parseHex(value) ? value : '#0a101c';
   }
 
-  // What the glass star refracts: the centre of the stage's glow (fx/stage.ts behind).
   function behindColor(kind) {
     return mixHex(pageHex(), ACCENT[kind] || ACCENT.star, 0.58);
   }
 
-  // Centres `el` on the mark, at `percent` of the mark's size.
   function place(el, percent) {
     var s = el.style;
     s.top = s.left = '50%';
@@ -677,15 +795,11 @@ window.Premium3D = window.Premium3D || (function() {
     s.transform = 'translate(-50%, -50%)';
   }
 
-  // The golden star's bloom turned as GLIconRenderer turns the star: translateM(0, angleX2) × rotateM(-angleY - pitch, x)
-  // × rotateM(-angleX - yaw, y), seen from 100 units away, in CSS's axes, where y runs down and +z faces the viewer.
-  // `unit` is px per GL unit at the mark (fx/stage.ts bloomTurn).
   function bloomTurn(f, unit) {
     return 'translate(-50%, -50%) perspective(' + (100 * unit).toFixed(1) + 'px) translateY(' + (-f.angleX2 * unit).toFixed(2) +
       'px) rotateX(' + (f.angleY + f.pitch).toFixed(2) + 'deg) rotateY(' + (-(f.angleX + f.yaw)).toFixed(2) + 'deg)';
   }
 
-  // The bloom shows on dark pages alone: elsewhere a transform a frame would restyle a box that paints nothing.
   function turnBloom(instance, f) {
     if (!instance.bloom || !instance.unit || !instance.dark) {
       return;
@@ -697,10 +811,6 @@ window.Premium3D = window.Premium3D || (function() {
     }
   }
 
-  // The slot is never empty. Until the mark is drawn it shows the mark's picture at rest, which the sheets put there
-  // from the page's first paint (premiumbot.css .pm-mark::after); the mark, drawn whole in its first frame, takes
-  // the picture's place under .is-3d. A mark that cannot be drawn at all gives the slot to the flat glyph
-  // (.pm-mark.is-flat).
   function setFlat(instance, flat) {
     instance.box.classList.toggle('is-flat', flat);
     if (flat) {
@@ -713,18 +823,16 @@ window.Premium3D = window.Premium3D || (function() {
     return box.getAttribute('data-icon3d') === 'golden' ? 'golden' : 'star';
   }
 
-  // The golden star's light on dark pages: its blurred silhouette, drawn for 1.488 x the mark, turned with the star.
   function bloomOf(box, kind) {
     var bloom = kind === 'golden' ? box.querySelector('.pm-mark-bloom') : null;
     if (bloom) {
       place(bloom, 148.8);
-      // A transform only: the blur is painted once.
+
       bloom.style.willChange = 'transform';
     }
     return bloom;
   }
 
-  // Where a mark's slot stands in the viewport: its centre and its width.
   function keepRect(instance) {
     if (instance.box.isConnected) {
       var r = instance.box.getBoundingClientRect();
@@ -734,10 +842,6 @@ window.Premium3D = window.Premium3D || (function() {
     }
   }
 
-  // A mark kept from the page before goes from where it stood to where this page holds it in one move, slot and
-  // all, so the eye keeps hold of it. Its slot plays no entrance of its own (premiumbot.css .pm-mark.is-kept). It
-  // moves only from where it was seen whole: a mark the page had scrolled out of the screen, in part or all,
-  // would come flying in from outside it, so that one is simply in its slot.
   var GLIDE_MS = 420;
 
   function glide(box, from) {
@@ -764,13 +868,66 @@ window.Premium3D = window.Premium3D || (function() {
     ], { duration: GLIDE_MS, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
   }
 
+  var FLIGHT_MS = 900;
+  var FLIGHT_NEAR = 1.14;
+  var FLIGHT_AT = 0.7;
+
+  function flies(box) {
+    var screen = box.closest('.result-screen');
+    return !!screen && kindOf(box) === 'star' && !!screen.querySelector('.js-celebrate');
+  }
+
+  function fly(instance, from) {
+    var box = instance.box;
+    if (!box.animate || prefersReducedMotion()) {
+      return false;
+    }
+    var style = getComputedStyle(box);
+    var grown = /^matrix(?:3d)?\(([^,]+)/.exec(style.transform);
+    var size = grown ? parseFloat(grown[1]) : 1;
+    var alpha = parseFloat(style.opacity);
+    box.classList.add('is-kept');
+    var r = box.getBoundingClientRect();
+    if (!r.width) {
+      return true;
+    }
+    var start = 'translate(0px, 0px) scale(' + size.toFixed(3) + ')';
+    if (from && from.w && from.y - from.w / 2 >= 0 && from.y + from.w / 2 <= window.innerHeight) {
+      start = 'translate(' + (from.x - (r.left + r.width / 2)).toFixed(1) + 'px, ' + (from.y - (r.top + r.height / 2)).toFixed(1) +
+        'px) scale(' + (from.w / r.width).toFixed(3) + ')';
+      alpha = 1;
+    }
+    instance.flight = box.animate([
+      { transform: start, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+      { transform: 'translate(0px, 0px) scale(' + FLIGHT_NEAR + ')', offset: FLIGHT_AT, easing: 'cubic-bezier(0.4, 0, 0.6, 1)' },
+      { transform: 'translate(0px, 0px) scale(1)' }
+    ], { duration: FLIGHT_MS });
+    if (alpha < 1) {
+      box.animate([{ opacity: alpha }, { opacity: 1 }], { duration: 300, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
+    }
+    spin(instance);
+    return true;
+  }
+
+  function spin(instance) {
+    var flight = instance.flight;
+    if (!flight || !instance.icon) {
+      return;
+    }
+    instance.flight = null;
+    var left = FLIGHT_MS - (flight.currentTime || 0);
+    if (left >= FLIGHT_MS * 0.6) {
+      instance.motion.flight(instance.clockMs, left);
+    }
+  }
+
   function spawn(box) {
     var kind = kindOf(box);
     var canvas = document.createElement('canvas');
     canvas.className = 'pm-mark-gl';
-    // The view is half as large again as the mark: the icon fills two thirds of it.
+
     place(canvas, 150);
-    // Horizontal drags spin the icon; vertical ones still scroll the page.
+
     canvas.style.touchAction = 'pan-y';
     box.appendChild(canvas);
     var dark = isDark();
@@ -782,21 +939,24 @@ window.Premium3D = window.Premium3D || (function() {
       gl: null,
       icon: null,
       failed: false,
-      // The mark's picture stands in the slot until the mark is drawn, so the mark comes whole, not through a fade.
+
       instant: true,
       motion: iconMotion(kind, 0),
+
+      medal: flies(box),
+      flight: null,
       rect: null,
       beat: 0,
       gate: frameGate(),
       last: 0,
       raf: 0,
-      // The frame clock: it runs only while frames do, and every time the motion is given is on it.
+
       clockMs: 0,
-      // A finger's spin speeds the particle field up until this clock time.
+
       spunUntil: -Infinity,
       angle: 0,
       spin: 0,
-      // Px per GL unit at the mark: the view is 100 units tall at its 100-unit depth (perspectiveM 53.13°, eye at 100).
+
       unit: 0,
       turned: '',
       dark: dark,
@@ -829,7 +989,6 @@ window.Premium3D = window.Premium3D || (function() {
     return instance;
   }
 
-  // The whole stage (or sheet around the mark) is where the pointer leans the mark; only the canvas takes its gestures.
   function stageOf(box) {
     return box.closest('.fx-stage') || box;
   }
@@ -838,7 +997,7 @@ window.Premium3D = window.Premium3D || (function() {
     var zone = stageOf(instance.box);
     var canvas = instance.canvas;
     instance.zone = zone;
-    // GLIconTextureView.onTouchEvent: past the 8 px slop a drag spins by device pixels; a tap within 400 ms pushes.
+
     instance.onPointerDown = function(e) {
       if (!instance.raf || instance.press) {
         return;
@@ -847,7 +1006,7 @@ window.Premium3D = window.Premium3D || (function() {
       instance.drag = false;
       instance.lx = e.clientX;
       instance.ly = e.clientY;
-      // A captured pointer reports its release wherever that happens. Capturing throws once the pointer is up.
+
       try {
         canvas.setPointerCapture(e.pointerId);
       } catch (error) {}
@@ -877,8 +1036,8 @@ window.Premium3D = window.Premium3D || (function() {
       instance.press = null;
       instance.target.x = 0;
       instance.target.y = 0;
-      // On the clock tick() runs on, and before the tap: a release drops whatever plays, the tap's push too.
-      instance.motion.up(instance.clockMs);
+
+      instance.motion.up(instance.clockMs, instance.medal);
       instance.spunUntil = instance.clockMs + 1500;
       var r = canvas.getBoundingClientRect();
       var half = r.width / 2;
@@ -887,7 +1046,7 @@ window.Premium3D = window.Premium3D || (function() {
       }
       instance.drag = false;
     };
-    // Pointer lean: the mark follows the finger/cursor over the stage.
+
     instance.onLean = function(e) {
       var r = zone.getBoundingClientRect();
       var half = Math.max(1, r.width / 2);
@@ -900,7 +1059,7 @@ window.Premium3D = window.Premium3D || (function() {
         instance.target.y = 0;
       }
     };
-    // The canvas of a lost context is blank: the slot goes back to the mark's picture until a context returns.
+
     instance.onContextLost = function(e) {
       e.preventDefault();
       instance.icon = null;
@@ -919,7 +1078,7 @@ window.Premium3D = window.Premium3D || (function() {
     canvas.addEventListener('webglcontextrestored', instance.onContextRestored);
     zone.addEventListener('pointermove', instance.onLean);
     zone.addEventListener('pointerleave', instance.onPointerLeave);
-    // Off screen nothing is drawn.
+
     if (typeof IntersectionObserver === 'function') {
       instance.observer = new IntersectionObserver(function(entries) {
         instance.seen = entries[entries.length - 1].isIntersecting;
@@ -950,7 +1109,7 @@ window.Premium3D = window.Premium3D || (function() {
 
   function layout(instance) {
     var canvas = instance.canvas;
-    // The buffer takes the canvas's own box: any other size is resampled on screen.
+
     var size = canvas.offsetWidth || 180;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var pixels = Math.round(size * dpr);
@@ -970,7 +1129,7 @@ window.Premium3D = window.Premium3D || (function() {
     }
     if (instance.gl && !instance.gl.isContextLost()) {
       instance.icon = createIcon(instance.gl, instance.kind, instance.assets, instance.instant);
-      // A context that comes back fades its mark in.
+
       instance.instant = false;
       instance.failed = !instance.icon;
       if (instance.icon) {
@@ -979,12 +1138,13 @@ window.Premium3D = window.Premium3D || (function() {
         setFlat(instance, false);
         instance.box.classList.add('is-3d');
         layout(instance);
-        // A mark that fades in is drawn clear first: the frames that follow bring it up (createIcon enterAlpha).
+        spin(instance);
+
         frame(instance, performance.now());
       }
       update(instance);
     } else if (instance.gl && instance.gl.isContextLost()) {
-      // A lost context cannot build the icon; webglcontextrestored comes back here.
+
       return false;
     } else {
       instance.failed = true;
@@ -1012,6 +1172,8 @@ window.Premium3D = window.Premium3D || (function() {
       f.dt = 0;
     } else {
       instance.clockMs += dt;
+
+      instance.motion.scroll(instance.clockMs, pageTop);
       instance.motion.tick(instance.clockMs);
       var k = 1 - Math.exp(-dt / 200);
       instance.tilt.x += (instance.target.x - instance.tilt.x) * k;
@@ -1020,10 +1182,10 @@ window.Premium3D = window.Premium3D || (function() {
       f.angleY = instance.motion.angleY;
       f.angleX2 = instance.motion.angleX2;
       f.dt = dt / 1000;
-      // Only a finger's spin speeds the particle field up (premiumbot-fx.js reads data-spin, degrees a second):
-      // idle turns and the pointer lean leave it alone.
+
       if (instance.clockMs < instance.spunUntil && dt > 0) {
-        spin = Math.round(((f.angleX - instance.angle) * 1000) / dt);
+
+        spin = Math.round((around(f.angleX - instance.angle) * 1000) / dt);
       }
     }
     instance.angle = instance.motion.angleX;
@@ -1040,9 +1202,6 @@ window.Premium3D = window.Premium3D || (function() {
     instance.icon.draw(f, still);
   }
 
-  // A star that took the other star's place turns into its own kind over TINT_MS, eased in and out: what it refracts,
-  // the two stars' mix in the shader and their gradients run together from one to the other. With motion reduced it
-  // is its own kind at once.
   var TINT_MS = 520;
 
   function stepTint(instance, now) {
@@ -1064,6 +1223,8 @@ window.Premium3D = window.Premium3D || (function() {
     var running = !instance.dead && instance.ready && instance.seen && active && document.visibilityState !== 'hidden' && !prefersReducedMotion();
     if (running && !instance.raf) {
       instance.last = performance.now();
+      readScroll();
+      instance.motion.settle(instance.clockMs, false);
       var loop = function(now) {
         instance.raf = requestAnimationFrame(loop);
         if (instance.gate(now)) {
@@ -1087,7 +1248,6 @@ window.Premium3D = window.Premium3D || (function() {
     }
   }
 
-  // The theme changed: the star refracts the new page, and a frame outside the loop shows it.
   function retheme(instance) {
     var dark = isDark();
     var behind = behindColor(instance.kind);
@@ -1111,9 +1271,6 @@ window.Premium3D = window.Premium3D || (function() {
     }
   }
 
-  // A page change destroys and mounts in one task: the page script ends a page's marks only as the next page starts
-  // (premiumbot.js init), however early the site's loader said the page was left. A mark that has drawn waits this
-  // long for a slot in the page that follows, with its canvas, context and motion, and is freed when none takes it.
   var PARK_MS = 2000;
 
   function release(instance) {
@@ -1134,7 +1291,7 @@ window.Premium3D = window.Premium3D || (function() {
       cancelAnimationFrame(instance.raf);
       instance.raf = 0;
     }
-    // A finger still down will send this canvas no release: it lets go as a cancelled pointer does.
+
     if (instance.press) {
       instance.onPointerUp({ type: 'pointercancel', pointerId: instance.press.pointerId });
     }
@@ -1146,7 +1303,7 @@ window.Premium3D = window.Premium3D || (function() {
     }
     instance.spin = 0;
     instance.target.x = instance.target.y = 0;
-    // When it left its page: a slot that takes it in the same task has it straight from the page before.
+
     instance.handed = performance.now();
     parked.push(instance);
     instance.parking = setTimeout(function() {
@@ -1155,10 +1312,6 @@ window.Premium3D = window.Premium3D || (function() {
     }, PARK_MS);
   }
 
-  // The next page's slot takes a waiting mark as it stands: the same canvas, moved, so no frame is without the mark
-  // and its motion goes on. Where no mark of the slot's kind waits, a waiting star of the other kind is taken: the
-  // two are one mesh under one shader, so it turns into the slot's kind where it stands (stepTint), and its own light
-  // on a dark page, the golden star's bloom, comes up with it.
   function adopt(box) {
     var kind = kindOf(box);
     var found = -1;
@@ -1195,33 +1348,31 @@ window.Premium3D = window.Premium3D || (function() {
     if (turning) {
       instance.motion.turn(instance.clockMs, kind === 'golden' ? 1 : -1);
     }
+
+    readScroll();
+    instance.motion.settle(instance.clockMs, true);
+    instance.medal = flies(box);
     instance.turned = '';
     instance.seen = true;
     box.appendChild(instance.canvas);
     box.classList.add('is-3d');
     instances.push(instance);
     bindStage(instance);
-    // Kept from the page before, the mark stands from the first frame and moves from where it stood. One that
-    // waited through a page with no mark comes as a mark does on any page, by the screen's own entrance.
-    if (performance.now() - instance.handed < 100) {
+
+    var kept = performance.now() - instance.handed < 100;
+    if (!(instance.medal && fly(instance, kept ? instance.rect : null)) && kept) {
       glide(box, instance.rect);
     }
     instance.rect = null;
     layout(instance);
     retheme(instance);
-    // Redrawn as it stood, into a buffer the new box may have resized. The frame after is one step on, however long
-    // the page change took.
+
     frame(instance, instance.last);
     update(instance);
     instance.last = 0;
     return instance;
   }
 
-  // The mark gives its place to another object of the page that follows, the gift's sticker where a gift is the
-  // page's matter (premiumbot.js heroTurn). The mark that has just left its page stays on screen where it stood, on
-  // the document itself, turns to its edge and is gone, and the other object comes from its own edge. The other
-  // way round the mark comes from its edge into its slot (arrive). Neither fades: on its edge an object is a line,
-  // and one line takes the other's place, so no frame is without an object.
   var LEAVE_MS = 200;
   var ARRIVE_MS = 340;
 
@@ -1251,8 +1402,7 @@ window.Premium3D = window.Premium3D || (function() {
     instance.last = 0;
     instance.motion.away(instance.clockMs, way, LEAVE_MS);
     holder.animate([{ transform: 'none' }, { transform: 'scale(0.9)' }], { duration: LEAVE_MS, easing: 'cubic-bezier(0.42, 0, 1, 1)', fill: 'forwards' });
-    // On its edge the mark stays one frame more, over the other object's first: no frame is without an object.
-    // The end is told by the mark's own clock, which a frame held up by the page's arrival does not run ahead of.
+
     var end = instance.clockMs + 16 + LEAVE_MS + 16;
     var step = function(now) {
       if (instance.clockMs < end && !instance.gl.isContextLost()) {
@@ -1289,30 +1439,30 @@ window.Premium3D = window.Premium3D || (function() {
   var activatedHandler = null;
   var deactivatedHandler = null;
 
-  // The loader says the page is about to be replaced: where each mark stands is noted while it still stands there.
   function note() {
     for (var i = 0; i < instances.length; i++) {
       keepRect(instances[i]);
     }
   }
 
-  // `continued` says the page goes on from one in a document the browser has unloaded (premiumbot.js init): its mark
-  // is the same mark to the eye, so its slot plays no entrance.
   function mount(root, continued) {
     destroy();
     var app = webApp();
-    // A mount while Telegram has the app in the background hears no event until `activated`.
+
     active = !app || app.isActive !== false;
     var boxes = root.querySelectorAll('[data-icon3d]');
     for (var i = 0; i < boxes.length; i++) {
-      // A slot the page keeps out of sight, the other prize's on a giveaway, takes no mark.
+
       if (!boxes[i].getClientRects().length) {
         continue;
       }
       if (!adopt(boxes[i])) {
-        spawn(boxes[i]);
+        var fresh = spawn(boxes[i]);
         if (continued) {
           boxes[i].classList.add('is-kept');
+        }
+        if (fresh.medal) {
+          fly(fresh, null);
         }
       }
     }
@@ -1326,8 +1476,8 @@ window.Premium3D = window.Premium3D || (function() {
         }
       };
       document.addEventListener('visibilitychange', visibilityHandler);
-      // A resized buffer is cleared, and Reduce Motion switched on leaves the mark mid-turn: outside the loop both
-      // need a frame drawn.
+      window.addEventListener('scroll', readScroll, { passive: true });
+
       resizeHandler = function() {
         for (var i = 0; i < instances.length; i++) {
           layout(instances[i]);
@@ -1364,7 +1514,7 @@ window.Premium3D = window.Premium3D || (function() {
         app.onEvent('activated', activatedHandler);
         app.onEvent('deactivated', deactivatedHandler);
       }
-      // premiumbot.js answers themeChanged by switching the root's theme class, before or after this script hears it.
+
       if (typeof MutationObserver === 'function') {
         themeObserver = new MutationObserver(themeHandler);
         themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -1383,6 +1533,7 @@ window.Premium3D = window.Premium3D || (function() {
     instances = [];
     if (visibilityHandler) {
       document.removeEventListener('visibilitychange', visibilityHandler);
+      window.removeEventListener('scroll', readScroll);
       window.removeEventListener('resize', resizeHandler);
       if (motionQuery && motionQuery.removeEventListener) {
         motionQuery.removeEventListener('change', motionHandler);
