@@ -3402,7 +3402,12 @@ var BotSchedule = {
   getInputJson() {
     if (!BotSchedule.guarded) return Aj.state.scheduleInputJson || '{}';
     var editable = BotSchedule.guarded.getEditable().trim();
-    return editable ? '{' + editable + '}' : '{}';
+    if (!editable) return '{}';
+    try {
+      return JSON.stringify(JSON5.parse('{' + editable + '}'));
+    } catch (e) {
+      return '{' + editable + '}';
+    }
   },
 
   getParams() {
