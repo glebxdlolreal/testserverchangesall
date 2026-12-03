@@ -3377,8 +3377,12 @@ var BotSchedule = {
     }
     BotSchedule.guarded.setEditable(editable);
 
+    var taskNames = Aj.state.scheduleTaskNames || [];
+    var taskOptions = Object.keys(taskNames).map(function(index) {
+      return { value: taskNames[index], data: null };
+    });
     $('#schedule-task-input').devbridgeAutocomplete({
-      lookup: Aj.state.scheduleTaskNames,
+      lookup: taskOptions,
       minChars: 0,
       autoSelectFirst: true,
       onSelect: function(suggestion) {
