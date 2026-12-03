@@ -348,6 +348,32 @@ i.icon {
   color: var(--text-color);
 }
 
+.autocomplete-suggestions {
+  background: var(--dropdown-bg-color);
+  border-radius: var(--def-border-radius);
+  box-shadow: 0 0 12px -4px var(--bg-color);
+  font-family: ui-monospace, 'Roboto Mono', monospace;
+  font-size: 13px;
+  line-height: 20px;
+  min-width: 220px;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.autocomplete-suggestion {
+  color: var(--dropdown-color);
+  cursor: pointer;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+.autocomplete-suggestion.autocomplete-selected,
+.autocomplete-no-suggestion:hover {
+  background-color: var(--dropdown-bg-hover-color);
+}
+.autocomplete-no-suggestion {
+  color: var(--dropdown-secondary-color);
+  padding: 8px 14px;
+}
+
 .tm-dropdown {
   position: relative;
 }
@@ -3099,6 +3125,19 @@ section {display:flex;flex-direction:column;align-items:center;justify-content:c
   display: flex;
   align-items: stretch;
   background: var(--table-bg-color);
+}
+
+#schedule-input-console .tm-console-input-line {
+  align-items: center;
+  min-height: 38px;
+  padding: 6px 10px;
+}
+#schedule-input-console .tm-console-input-editor {
+  padding: 0;
+}
+#schedule-input-console {
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .tm-console-input-gutter {

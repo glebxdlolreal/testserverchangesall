@@ -3352,7 +3352,7 @@ var BotSchedule = {
     var el = document.getElementById('schedule-input-editor');
     if (!el) return;
 
-    var taskName = Aj.state.scheduleTask || 'task';
+    var taskName = $('#schedule-task-input').val().trim() || 'task';
     BotSchedule.cm = CodeMirror(el, {
       mode: 'javascript',
       theme: 'custom',
@@ -3377,14 +3377,22 @@ var BotSchedule = {
     }
     BotSchedule.guarded.setEditable(editable);
 
-    $(document).on('click.curPage', '.js-schedule-task-item', function() {
-      var taskName = this.dataset.value;
-      Aj.state.scheduleTask = taskName;
-      $('.js-schedule-task-value').text(taskName);
-      $('li.selected:has(.js-schedule-task-item)').removeClass('selected');
-      $(this).parent().addClass('selected');
-      BotSchedule.guarded.setPrefix(taskName + '({');
+    $('#schedule-task-input').devbridgeAutocomplete({
+      lookup: Aj.state.scheduleTaskNames,
+      minChars: 0,
+      autoSelectFirst: true,
+      onSelect: function(suggestion) {
+        $('#schedule-task-input').val(suggestion.value);
+        BotSchedule.onTaskInput();
+      }
     });
+    $('#schedule-task-input').on('input', BotSchedule.onTaskInput);
+  },
+
+  onTaskInput() {
+    var taskName = $('#schedule-task-input').val().trim();
+    Aj.state.scheduleTask = taskName;
+    BotSchedule.guarded.setPrefix((taskName || 'task') + '({');
   },
 
   getInputJson() {
@@ -3396,7 +3404,7 @@ var BotSchedule = {
   getParams() {
     return {
       name: $('#schedule-name').length ? $('#schedule-name').val().trim() : Aj.state.scheduleName,
-      task: Aj.state.scheduleTask || '',
+      task: $('#schedule-task-input').val().trim(),
       cron: $('#schedule-cron').val().trim(),
       input: BotSchedule.getInputJson(),
       enabled: $('.js-schedule-enabled .tm-toggle').hasClass('tm-toggle-on') ? 1 : 0,
@@ -3408,6 +3416,11 @@ var BotSchedule = {
     if (!/^[A-Za-z0-9_-]{1,64}$/.test(params.name)) {
       TWebApp.showErrorToast(l('WEB_SCHEDULE_NAME_INVALID'));
       $('#schedule-name').focus();
+      return;
+    }
+    if (Aj.state.scheduleTaskNames.indexOf(params.task) === -1) {
+      TWebApp.showErrorToast(l('WEB_TASK_NAME_INVALID'));
+      $('#schedule-task-input').focus();
       return;
     }
     if (!params.cron) {
