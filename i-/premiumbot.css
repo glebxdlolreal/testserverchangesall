@@ -779,7 +779,7 @@ html:not(.fx-reduce) .perk-strip > .icon-tile {
   left: 0;
   cursor: pointer;
   pointer-events: auto;
-  touch-action: none;
+  touch-action: pan-y;
   will-change: transform;
 
   box-shadow: 0 calc(var(--orbit-size, 52px) / 6) calc(var(--orbit-size, 52px) / 2.8) rgb(0 0 0 / 0.4);
