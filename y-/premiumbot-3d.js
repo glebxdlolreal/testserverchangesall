@@ -554,10 +554,8 @@ window.Premium3D = window.Premium3D || (function() {
     return out;
   }
 
-  function createIcon(gl, kind, assets, shown) {
-    if (gl.isContextLost()) {
-      return null;
-    }
+  function startProgram(gl, assets) {
+    gl.getExtension('KHR_parallel_shader_compile');
     var program = gl.createProgram();
     [[gl.VERTEX_SHADER, assets.vertex], [gl.FRAGMENT_SHADER, assets.fragment]].forEach(function(pair) {
       var shader = gl.createShader(pair[0]);
@@ -566,6 +564,18 @@ window.Premium3D = window.Premium3D || (function() {
       gl.attachShader(program, shader);
     });
     gl.linkProgram(program);
+    return program;
+  }
+
+  function programDone(gl, program) {
+    var parallel = gl.getExtension('KHR_parallel_shader_compile');
+    return !parallel || !!gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR);
+  }
+
+  function createIcon(gl, program, kind, assets, shown) {
+    if (gl.isContextLost()) {
+      return null;
+    }
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       if (!gl.isContextLost()) {
         console.warn('premium3d:', gl.getProgramInfoLog(program));
@@ -1063,6 +1073,7 @@ window.Premium3D = window.Premium3D || (function() {
     instance.onContextLost = function(e) {
       e.preventDefault();
       instance.icon = null;
+      instance.program = null;
       instance.ready = false;
       update(instance);
       instance.box.classList.remove('is-3d');
@@ -1128,7 +1139,20 @@ window.Premium3D = window.Premium3D || (function() {
       instance.gl = getIconGL(instance.canvas);
     }
     if (instance.gl && !instance.gl.isContextLost()) {
-      instance.icon = createIcon(instance.gl, instance.kind, instance.assets, instance.instant);
+      if (!instance.program) {
+        instance.program = startProgram(instance.gl, instance.assets);
+      }
+      if (!programDone(instance.gl, instance.program)) {
+        if (!instance.linking) {
+          instance.linking = requestAnimationFrame(function() {
+            instance.linking = 0;
+            tryDraw(instance);
+          });
+        }
+        return false;
+      }
+      instance.icon = createIcon(instance.gl, instance.program, instance.kind, instance.assets, instance.instant);
+      instance.program = null;
 
       instance.instant = false;
       instance.failed = !instance.icon;
