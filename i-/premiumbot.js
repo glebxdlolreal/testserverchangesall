@@ -2221,7 +2221,7 @@ window.PremiumApp = window.PremiumApp || (function() {
 
   function onTouchGuard(event) {
     if (event.type === 'touchstart') {
-      touchOwn = !!(event.target && event.target.closest && event.target.closest('.perk-strip.is-live, .chips'));
+      touchOwn = !!(event.target && event.target.closest && event.target.closest('.perk-strip.is-live, .chips, .orbit > .icon-tile'));
     }
     if (touchOwn) {
       event.stopPropagation();
