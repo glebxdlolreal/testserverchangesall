@@ -5,8 +5,14 @@
 }
 
 .bt-dialog.support-form-dialog {
+  --native-font: 'Roboto', sans-serif;
   max-width: 600px;
   font-family: 'Roboto', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.support-form-dialog .bt-comment {
   font-size: 15px;
   line-height: 1.5;
 }
@@ -28,6 +34,7 @@
 .support-form-dialog .cd-dialog-options .radio-item .radio-input + .radio-label {
   padding-top: 0;
   font-size: 15px;
+  font-weight: 400;
   line-height: 20px;
 }
 
