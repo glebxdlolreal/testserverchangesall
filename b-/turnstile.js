@@ -33,7 +33,8 @@ var Turnstile = {
       timer: false,
       deadline: 0,
       resumeStarted: false,
-      token: ''
+      token: '',
+      loadingObserver: false
     };
     $owner.data('turnstileState', state);
     return state;
@@ -59,6 +60,10 @@ var Turnstile = {
     }
     state.active = false;
     Turnstile.stopTimer(state);
+    if (state.loadingObserver) {
+      state.loadingObserver.disconnect();
+      state.loadingObserver = false;
+    }
     state.deadline = 0;
   },
   enableControl: function(state) {
@@ -274,6 +279,7 @@ var Turnstile = {
       var widget_id = el.data('cf-widget-id');
       if (typeof widget_id !== 'undefined' || el.children().length > 0) {
         el.removeAttr('data-cf-pending-render');
+        el.siblings('.turnstile-loading').remove();
         return;
       }
       widget_id = turnstile.render(this, {
@@ -283,11 +289,25 @@ var Turnstile = {
         callback: function(token) {
           Turnstile.onSuccess(state, token);
         },
-        theme: el.attr('data-theme') || 'light'
+        theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
       });
       state.widgetId = widget_id;
       el.data('cf-widget-id', widget_id);
       el.removeAttr('data-cf-pending-render');
+      var $loading = el.siblings('.turnstile-loading');
+      if (typeof ResizeObserver === 'undefined') {
+        $loading.remove();
+        return;
+      }
+      state.loadingObserver = new ResizeObserver(function() {
+        if (!state.loadingObserver || !el[0].getBoundingClientRect().height) {
+          return;
+        }
+        state.loadingObserver.disconnect();
+        state.loadingObserver = false;
+        $loading.remove();
+      });
+      state.loadingObserver.observe(el[0]);
     });
   }
 };
