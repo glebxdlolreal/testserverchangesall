@@ -54,3 +54,39 @@ html[data-theme="dark"] .bt-dialog .cd-comment-input {
   color: var(--text);
   caret-color: var(--text);
 }
+
+.turnstile-loading {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 300px;
+  max-width: 100%;
+  height: 65px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background: #fafafa;
+  color: #777;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.turnstile-loading-spinner {
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border: 2px solid #d5d5d5;
+  border-top-color: #777;
+  border-radius: 50%;
+  animation: turnstile-loading-spin .8s linear infinite;
+}
+
+@keyframes turnstile-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turnstile-loading-spinner {
+    animation: none;
+  }
+}

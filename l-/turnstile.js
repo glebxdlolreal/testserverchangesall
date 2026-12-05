@@ -274,6 +274,7 @@ var Turnstile = {
       var widget_id = el.data('cf-widget-id');
       if (typeof widget_id !== 'undefined' || el.children().length > 0) {
         el.removeAttr('data-cf-pending-render');
+        el.siblings('.turnstile-loading').remove();
         return;
       }
       widget_id = turnstile.render(this, {
@@ -288,6 +289,7 @@ var Turnstile = {
       state.widgetId = widget_id;
       el.data('cf-widget-id', widget_id);
       el.removeAttr('data-cf-pending-render');
+      el.siblings('.turnstile-loading').remove();
     });
   }
 };
