@@ -24,20 +24,7 @@
 
 .support-form-dialog .cd-dialog-options .radio-item-block {
   display: flex;
-  position: relative;
   align-items: center;
-}
-
-.support-form-dialog .cd-dialog-options .radio-item input.radio {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  z-index: 1;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  opacity: 0;
-  transform: translateY(-50%);
 }
 
 .support-form-dialog .cd-dialog-options .radio-item .radio-input {
@@ -54,6 +41,13 @@
 .support-form-dialog .cd-comment-input {
   font-size: 15px;
   line-height: 1.5;
+}
+
+@supports (-webkit-touch-callout: none) {
+  .support-form-dialog .cd-comment-input {
+    /* Prevent iOS from zooming the page when this editable control receives focus. */
+    font-size: 16px;
+  }
 }
 
 html[data-theme="dark"] .bt-dialog .cd-comment-input {
