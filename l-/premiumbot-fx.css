@@ -1,10 +1,6 @@
-/* Effects (design.md §10, §11): stage, the results' blocks on it, the light field, press, stagger, the pay
-   button's parts, burst. */
 :root {
   --fx-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* The paywall's three curves, each a plain bezier fitted to its function within 0.011: out is 1 - (1 - p)^4, for
-     what appears in place; in-out is the cubic, for what travels; soft is 1 - exp(-6p) cos(3.2p) (1 - p), a spring
-     for icons that passes its end by 0.4% and lands without a snap. */
+
   --fx-out: cubic-bezier(0.25, 1, 0.5, 1);
   --fx-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --fx-soft: cubic-bezier(0.17, 1.1, 0.25, 1);
@@ -17,10 +13,6 @@
   }
 }
 
-/* Stage (design.md §11.2): no surface of its own, the top of the page. Its colour runs from the page's top colour
-   (--page-top, tokens.css), which the header also claims, down to the page. --fx-mark is the mark's size. The stage's
-   box keeps to the content box, as a classic scrollbar takes its width out of 100vw; its colour spans the viewport,
-   so a window wider than the column shows no side edge, and the body clips what passes the scrollbar. */
 :is(.fx-stage, .fx-light__stage) {
   --fx-top: var(--page-top);
   --fx-mark: 120px;
@@ -41,23 +33,16 @@
   pointer-events: none;
 }
 
-/* Status screens: the 88 px mark; src/fx/stage.ts thins the field to the mark's area. */
 .fx-stage--compact {
   --fx-mark: 88px;
 }
 
-/* A full-screen stage fills the viewport under the top safe areas #app pads for (base.css), so the page ends at the
-   viewport's end and does not scroll by their height. */
 .fx-stage--fill {
   --fx-fill-top: 0.12;
   --fx-fill-height: calc(var(--tg-viewport-stable-height, 100vh) - var(--tg-safe-area-inset-top, 0px) - var(--tg-content-safe-area-inset-top, 0px));
   min-height: var(--fx-fill-height);
 }
 
-/* A state screen's stage (an error, a pending payment, a paid result) holds one group, which premiumbot.css stands on
-   the screen's optical centre. Its object is the screen's subject and a third larger than the paywall's mark; the
-   mark's canvas, its light and its field take their size from it. A tile is the last thing in the group and drops
-   its section gap, so the group ends with it. */
 .fx-stage--result {
   --fx-mark: 160px;
 }
@@ -66,64 +51,54 @@
   margin-bottom: 0;
 }
 
-/* The state screens' entrance, in the paywall's keyframes and curves, one thing after another: the object pops on the
-   soft spring, then the title rises, then the words, then a tile, whole. The docked bar is there from the first frame
-   and its capsules rise inside it. An animation that draws late fades into its box. Only the object scales; text
-   fades and slides. This rule is the whole entrance under reduced motion, which the root's fx-reduce class follows:
-   short fades. */
 .result-screen :is(.pm-mark, .hero-media, .hero-title, .hero-subtitle, .section, .cta-bar),
 .result-screen .lottie.is-ready > canvas {
-  animation: fx-in-fade 200ms ease-out backwards;
+  animation: fx-in-fade 300ms var(--fx-in-out) backwards;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not(.fx-reduce) .result-screen :is(.pm-mark, .hero-media) {
     animation:
-      fx-in-fade 140ms var(--fx-out) backwards,
-      fx-in-pop 360ms var(--fx-soft) backwards;
+      fx-in-fade 300ms var(--fx-in-out) backwards,
+      fx-in-pop 360ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .result-screen .lottie.is-ready > canvas {
-    animation: fx-in-fade 140ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .result-screen .hero-title {
     --fx-in-y: 12px;
-    animation: fx-in-slide 360ms var(--fx-out) 120ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 120ms backwards;
   }
 
   html:not(.fx-reduce) .result-screen .hero-subtitle {
     --fx-in-y: 8px;
-    animation: fx-in-slide 360ms var(--fx-out) 200ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 200ms backwards;
   }
 
   html:not(.fx-reduce) .result-screen .section {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) 320ms backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) 320ms backwards;
   }
 
   html:not(.fx-reduce) .result-screen .cta-bar {
-    animation: fx-in-fade 240ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .result-screen .cta-button {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .result-screen .cta-button + .cta-button {
     animation-delay: 60ms;
   }
 
-  /* On the result of a Premium purchase the tiles come out of the star on their rings, which the script opens
-     (premiumbot-fx.js orbitMount). The way on, Done, comes when the rings stand: the page shows what was bought
-     first. */
   html:not(.fx-reduce) .result-screen:has(.section--unlocked) :is(.cta-bar, .cta-button) {
     animation-delay: 1100ms;
   }
 
-  /* The cloud a tapped tile raises (premiumbot-fx.js cloudSay) grows out of its tip on the soft spring and goes back
-     into it faster. */
   html:not(.fx-reduce) .perk-bubble {
     transform: scale(0.8);
     transform-origin: var(--tip, 50%) 100%;
@@ -143,8 +118,6 @@
       transform 360ms var(--fx-soft);
   }
 
-  /* The error stone's glint twinkles once in 4.8 s, the screen's only motion at rest: it swells by half and comes
-     back over 0.8 s on a quarter turn, which lays a four-point star on itself, so each run ends as it began. */
   html:not(.fx-reduce) .result-screen .lottie--error::after {
     animation: pm-glint 4800ms var(--fx-in-out) 1200ms infinite;
   }
@@ -161,14 +134,8 @@
   }
 }
 
-/* A subscriber's home enters as the state screens do, and its tiles as the paywall's plans: the star pops on the soft
-   spring, the title rises, then the words, then the tiles from the top down, each whole, 70 ms apart. The docked bar
-   of the grace period is there from the first frame and its capsule rises inside it. --fx-n is a tile's place in
-   that order, counted by sections: the subscription, the purchases, then the features after four of them, or after
-   two where Stars are off. The first rule is the whole entrance under reduced motion: short fades. The tiles arrive
-   on their own, so their sections take no part, the sheet's stagger included. */
 .home--subscriber :is(.pm-mark, .hero-title, .hero-subtitle, .cta-bar, .fx-sheet .cell) {
-  animation: fx-in-fade 200ms ease-out backwards;
+  animation: fx-in-fade 300ms var(--fx-in-out) backwards;
 }
 
 .home--subscriber .fx-sheet > .section {
@@ -178,23 +145,23 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not(.fx-reduce) .home--subscriber .pm-mark {
     animation:
-      fx-in-fade 140ms var(--fx-out) backwards,
-      fx-in-pop 360ms var(--fx-soft) backwards;
+      fx-in-fade 300ms var(--fx-in-out) backwards,
+      fx-in-pop 360ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .home--subscriber .hero-title {
     --fx-in-y: 12px;
-    animation: fx-in-slide 360ms var(--fx-out) 120ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 120ms backwards;
   }
 
   html:not(.fx-reduce) .home--subscriber .hero-subtitle {
     --fx-in-y: 8px;
-    animation: fx-in-slide 360ms var(--fx-out) 200ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 200ms backwards;
   }
 
   html:not(.fx-reduce) .home--subscriber .fx-sheet .cell {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) calc(320ms + var(--fx-n, 0) * 70ms) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) calc(320ms + var(--fx-n, 0) * 70ms) backwards;
   }
 
   .home--subscriber .fx-sheet > :nth-child(2) .cell {
@@ -222,67 +189,56 @@
   }
 
   html:not(.fx-reduce) .home--subscriber .cta-bar {
-    animation: fx-in-fade 240ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .home--subscriber .cta-button {
     --fx-in-y: 12px;
-    animation: fx-in-slide 400ms var(--fx-out) backwards;
+    animation: fx-in-slide 400ms var(--fx-in-out) backwards;
   }
 }
 
-/* The Stars screens' entrance, in the paywall's keyframes and curves, one thing after another: the star pops on the
-   soft spring, the title rises, then the words, then what the sheet holds from the top down, each tile whole and
-   70 ms after the one before: a header with what stands right under it, the pack rows two tiles at a time, a caption
-   after its tiles. A docked bar is there from the first frame and its capsule rises inside it. Only the star scales;
-   text fades and slides. This rule is the whole entrance under reduced motion, which the root's fx-reduce class
-   follows: short fades. */
 .commerce.tone-stars :is(.pm-mark, .hero-title, .hero-subtitle),
 .commerce.tone-stars .fx-sheet > :is(.section, .pm-picker-legacy, .cta-bar) {
-  animation: fx-in-fade 200ms ease-out backwards;
+  animation: fx-in-fade 300ms var(--fx-in-out) backwards;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* A block's parts arrive on their own. */
+
   html:not(.fx-reduce) .commerce.tone-stars .fx-sheet > .section {
     animation: none;
   }
 
   html:not(.fx-reduce) .commerce.tone-stars .pm-mark {
     animation:
-      fx-in-fade 140ms var(--fx-out) backwards,
-      fx-in-pop 360ms var(--fx-soft) backwards;
+      fx-in-fade 300ms var(--fx-in-out) backwards,
+      fx-in-pop 360ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .commerce.tone-stars .hero-title {
     --fx-in-y: 12px;
-    animation: fx-in-slide 360ms var(--fx-out) 120ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 120ms backwards;
   }
 
   html:not(.fx-reduce) .commerce.tone-stars .hero-subtitle {
     --fx-in-y: 8px;
-    animation: fx-in-slide 360ms var(--fx-out) 200ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 200ms backwards;
   }
 
   html:not(.fx-reduce) .commerce.tone-stars .cta-bar {
-    animation: fx-in-fade 240ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .commerce.tone-stars .cta-button {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) backwards;
   }
 
-  /* The tile the page script shows where the client's picker stays silent arrives as a tile does, when it is shown. */
   html:not(.fx-reduce) .commerce.tone-stars .pm-picker-legacy {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) backwards;
   }
 
-  /* --fx-t is a section's turn and --fx-row a part's place in it. The first section starts when the words are in;
-     the packs come one step after the recipient's tile, and what follows the packs after their fourth row. Packs
-     that wait behind Show More take no part: the page script brings them in. A caption that stays hidden until it
-     has something to say (the picker's status) shows at once. */
   .commerce.tone-stars .fx-sheet > .section {
     --fx-t: 320ms;
   }
@@ -297,7 +253,7 @@
 
   html:not(.fx-reduce) .commerce.tone-stars .fx-sheet > .section :is(.section-header, .cell, .pack-tile:not(.js-pack-extra), .pack-more, .section-footer:not(:has(> .pm-picker-status))) {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) calc(var(--fx-t) + var(--fx-row, 0) * 70ms) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) calc(var(--fx-t) + var(--fx-row, 0) * 70ms) backwards;
   }
 
   .commerce.tone-stars :is(.pack-tile:nth-child(n + 3), .section-footer) {
@@ -325,9 +281,6 @@
   }
 }
 
-/* A full-screen stage starts its block at 12 % of the viewport at least, 16 px at the least, so what follows the hero
-   has room under it; src/fx/stage.ts lowers a short one to sit a little above the middle. Where CSS can round, the
-   block and the stage's end sit on the grid. */
 .fx-stage--fill .fx-stage__content {
   justify-content: flex-start;
   padding-top: max(16px, calc(var(--tg-viewport-stable-height, 100vh) * var(--fx-fill-top)));
@@ -343,8 +296,6 @@
   }
 }
 
-/* The particle field (src/fx/particles.ts): the stage's width, twice the mark tall, under the hero.
-   src/fx/stage.ts sets its top and height. Its lower part fades out above the title, so no sparkle sits behind text. */
 .fx-stage__field {
   position: absolute;
   left: 0;
@@ -364,7 +315,6 @@
   padding: 16px 0 24px;
 }
 
-/* The stage's text follows the theme: these rules win over screen styles that set white text with two classes. */
 .fx-stage:not(.fx-stage--dark) {
   color: var(--text);
 }
@@ -379,10 +329,6 @@
   color: var(--secondary-text);
 }
 
-/* First on a screen, the stage pulls up under the screen's top padding, and its top colour fills the overscroll above
-   it and the safe areas #app pads for (base.css), so in fullscreen the page's colour starts on its first row, under
-   the status bar, while the boxes stay on the grid. Banners never sit above a stage (src/ui/shell.ts), so only an
-   empty banner slot may come before it. */
 .screen > :first-child > .fx-stage:first-child,
 .screen > .fx-stage:first-child,
 .screen-banner:empty + * > .fx-stage:first-child,
@@ -399,12 +345,6 @@
   background: linear-gradient(var(--fx-top) 100vh, var(--page));
 }
 
-/* The light field (src/fx/field.ts) holds colour alone: in the app each page's colour, the page itself and the
-   gradient at the top of its stage, lies in this one layer behind the pages, which move over it, so the stages paint
-   none of their own and one page's colour fades in over another's wholly. The server prints the layer before any
-   script runs, so it has the first screen's height from the first paint; premiumbot-fx.js then gives the layer and
-   its parts their places from the page. The header follows the gradient by the height of the stage's part, so the
-   part keeps its box. */
 #app > .fx-env {
   position: absolute;
   inset: 0;
@@ -412,8 +352,6 @@
   pointer-events: none;
 }
 
-/* A page with no stage has no stage colour: what the server printed for one stays out of the first paint, until the
-   script removes it. */
 #app:not(:has(.fx-stage)) .fx-light__stage {
   display: none;
 }
@@ -429,18 +367,6 @@
   position: absolute;
 }
 
-/* The Premium star's own light by night: a still halo in the star's blue and violet (premiumbot-3d.js GRADIENT.star)
-   behind it, blue under the star and violet only towards its upper right. It hugs the star: most of it lies behind
-   the star and what shows is a rim of light that is spent a quarter of the star's width out, so the star stands
-   crisp on the page and not in a fog. A layer of its own, so it can be dimmed or lit apart from the page. The
-   colour is flat; the mask is the shape, top layer first: an eased fade over the first 24 px, so the page's top
-   row stays --fx-top alone and meets the header in one colour, and an eased falloff round the mark's centre
-   (--fx-cy, which the script sets).
-   The halo is short and steep on purpose. It used to reach a full star's width out as a haze a few levels over
-   the page, with a grain of noise in it against the steps a gradient that slow and that dark shows in eight bits.
-   The grain is drawn a CSS pixel to the texel, two or three device pixels, and any resampling of the page, a
-   scaled view or a screenshot, turned it into a lattice of dots: the haze read as dirt. A falloff of a level
-   every pixel or two shows no steps and needs no grain. */
 .fx-light__stage.fx-stage--premium.fx-stage--dark:not(.fx-stage--bare)::after {
   --haze-x: calc(var(--fx-mark) * 0.74);
   --haze-y: calc(var(--fx-mark) * 0.7);
@@ -466,22 +392,16 @@
   content: none;
 }
 
-/* What used to light a page and is still in the markup the server prints stays out of sight: the light field's
-   fireflies, a tab's flare and the layers of the pay button's face. No script builds or moves any of them. */
 .fx-light__flies,
 .plan-tab-flare,
 .cta-face {
   display: none;
 }
 
-/* A banner on a screen with a stage but no sheet sits right under the stage. */
 .fx-stage + .screen-banner {
   padding-top: 16px;
 }
 
-/* A name in a result's text that links takes the link's ink a step towards the text: the stage's light behind it is
-   brighter than the page and would hold the violet ink under 4.5:1. That close to the text, a hairline under it tells
-   it from a bold name without a link, which has none. */
 .fx-stage--result .hero-subtitle a {
   color: color-mix(in srgb, var(--link) 60%, var(--text));
   text-decoration-line: underline;
@@ -490,8 +410,6 @@
   text-underline-offset: 3px;
 }
 
-/* The content after a stage rises over it, and over the stage's field and content layers. It paints no page of its
-   own, so the stage's light ends on the page itself, with no sheet edge (design.md §11.9). */
 .fx-sheet {
   position: relative;
   z-index: 1;
@@ -499,12 +417,9 @@
   padding-top: 8px;
 }
 
-/* The entrance (src/fx/effects.ts stagger): a sheet's blocks rise 8 px and fade in over 320 ms, 30 ms apart over at
-   most eight steps, from the page's first paint; none under reduced motion. The aura's light is no block of its own:
-   premiumbot-fx.js gives it its card's entrance. */
 @media (prefers-reduced-motion: no-preference) {
   .fx-sheet > :not(.neon-aura__light) {
-    animation: fx-stagger 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation: fx-stagger 320ms var(--fx-in-out) backwards;
   }
 
   .fx-sheet > :nth-child(2 of :not(.neon-aura__light)) {
@@ -547,49 +462,41 @@
   }
 }
 
-/* The entrance of the two screens for gifting Premium, in the paywall's keyframes and curves, one thing after another
-   down the page: the docked bar from the first frame, its capsule rising inside it; the object, which pops on the
-   soft spring, an animation that draws late fading into its box; the title; the words; then the tiles from the top
-   down, each whole, 70 ms after the one above it. A header comes with the tile under it and the durations' caption
-   after the last of them; where a screen has durations, the recipients follow them. Only the object scales; text
-   fades and slides. This rule is the whole entrance under reduced motion, which the root's fx-reduce class follows:
-   short fades. */
 .commerce--gift.tone-premium :is(.pm-mark, .hero-media, .hero-title, .hero-subtitle, .section, .pm-picker-legacy, .cta-bar),
 .commerce--gift.tone-premium .lottie.is-ready > canvas {
-  animation: fx-in-fade 200ms ease-out backwards;
+  animation: fx-in-fade 300ms var(--fx-in-out) backwards;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not(.fx-reduce) .commerce--gift.tone-premium :is(.pm-mark, .hero-media) {
     animation:
-      fx-in-fade 140ms var(--fx-out) backwards,
-      fx-in-pop 360ms var(--fx-soft) backwards;
+      fx-in-fade 300ms var(--fx-in-out) backwards,
+      fx-in-pop 360ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .commerce--gift.tone-premium .lottie.is-ready > canvas {
-    animation: fx-in-fade 140ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .commerce--gift.tone-premium .hero-title {
     --fx-in-y: 12px;
-    animation: fx-in-slide 360ms var(--fx-out) 120ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 120ms backwards;
   }
 
   html:not(.fx-reduce) .commerce--gift.tone-premium .hero-subtitle {
     --fx-in-y: 8px;
-    animation: fx-in-slide 360ms var(--fx-out) 200ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 200ms backwards;
   }
 
   html:not(.fx-reduce) .commerce--gift.tone-premium .cta-bar {
-    animation: fx-in-fade 240ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .commerce--gift.tone-premium .cta-button {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) backwards;
   }
 
-  /* A section's parts arrive on their own, counted from --fx-t. */
   html:not(.fx-reduce) .commerce--gift.tone-premium .section {
     --fx-t: 320ms;
     animation: none;
@@ -601,7 +508,7 @@
 
   html:not(.fx-reduce) .commerce--gift.tone-premium :is(.section-header, .section-body > .cell, .plans > .section-footer) {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) var(--fx-t) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) var(--fx-t) backwards;
   }
 
   html:not(.fx-reduce) .commerce--gift.tone-premium .section-body > .cell:nth-child(2) {
@@ -617,26 +524,20 @@
     animation-delay: calc(var(--fx-t) + 210ms);
   }
 
-  /* The tile the script shows where the client's picker stays silent arrives as a tile does, when it is shown. */
   html:not(.fx-reduce) .commerce--gift.tone-premium .pm-picker-legacy {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) backwards;
   }
 }
 
-/* The plans page of an account without Premium had no entrance of its own: under the loader's cross-fade it came as a
-   picture that faded in whole, and with that fade gone every word of it was there in one frame. It comes as its
-   family does: the title rises, then the plans from the top down, each whole, 70 ms apart, then the note; a docked
-   bar that the page before had stays, and one that is new fades in with its capsule rising. Under reduced motion,
-   short fades. */
 .subscription--paywall :is(.screen-title, .section, .cta-bar) {
-  animation: fx-in-fade 200ms ease-out backwards;
+  animation: fx-in-fade 300ms var(--fx-in-out) backwards;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not(.fx-reduce) .subscription--paywall > .screen-title {
     --fx-in-y: 12px;
-    animation: fx-in-slide 360ms var(--fx-out) backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .subscription--paywall .section {
@@ -645,7 +546,7 @@
 
   html:not(.fx-reduce) .subscription--paywall .cell--plan {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) calc(80ms + var(--fx-i, 0) * 70ms) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) calc(80ms + var(--fx-i, 0) * 70ms) backwards;
   }
 
   html:not(.fx-reduce) .subscription--paywall .cell--plan:nth-child(2) {
@@ -656,76 +557,78 @@
     --fx-i: 2;
   }
 
+  @supports selector(:has(+ *)) {
+    html:not(.fx-reduce) .subscription--paywall .cell--plan:not(.plan-emphasis--strong):first-child + .plan-lines--one:not(.plan-emphasis--strong) {
+      --fx-i: 0;
+    }
+
+    html:not(.fx-reduce) .subscription--paywall .cell--plan:not(.plan-emphasis--strong):nth-child(2) + .plan-lines--one:not(.plan-emphasis--strong) {
+      --fx-i: 1;
+    }
+  }
+
   html:not(.fx-reduce) .subscription--paywall .section-footer {
     --fx-in-y: 6px;
-    animation: fx-in-slide 260ms var(--fx-out) 290ms backwards;
+    animation: fx-in-slide 300ms var(--fx-in-out) 290ms backwards;
   }
 
   html:not(.fx-reduce) .subscription--paywall .cta-bar {
-    animation: fx-in-fade 240ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .subscription--paywall .cta-button {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) backwards;
   }
 }
 
-/* The entrance of a subscriber's plan screens (the plan's facts, alone or under an upgrade offer), in the paywall's
-   keyframes and curves, one thing after another: the star pops on the soft spring, then the title rises, then the
-   words, then the tiles from the top down, each whole, 70 ms apart, a caption after its tile. With no hero the title
-   leads. The docked bar is there before any row it could cover and its capsule rises inside it. Only the star
-   scales; text fades and slides. --fx-t is the first tile's time, --fx-i a block's place after it, and --fx-n the
-   number of blocks over the facts: an offer and its note, or two offers and the note.
-   This rule is the whole entrance under reduced motion, which the root's fx-reduce class follows: short fades. */
 .subscription:not(.subscription--paywall) :is(.pm-mark, .hero-title, .hero-subtitle, .screen-title, .section, .cta-bar) {
-  animation: fx-in-fade 200ms ease-out backwards;
+  animation: fx-in-fade 300ms var(--fx-in-out) backwards;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not(.fx-reduce) :is(.subscription--upgrade, .subscription--plan) .pm-mark {
     animation:
-      fx-in-fade 140ms var(--fx-out) backwards,
-      fx-in-pop 360ms var(--fx-soft) backwards;
+      fx-in-fade 300ms var(--fx-in-out) backwards,
+      fx-in-pop 360ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) :is(.subscription--upgrade, .subscription--plan) .hero-title {
     --fx-in-y: 12px;
-    animation: fx-in-slide 360ms var(--fx-out) 120ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 120ms backwards;
   }
 
   html:not(.fx-reduce) :is(.subscription--upgrade, .subscription--plan) .hero-subtitle {
     --fx-in-y: 8px;
-    animation: fx-in-slide 360ms var(--fx-out) 200ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 200ms backwards;
   }
 
   html:not(.fx-reduce) .subscription:not(.subscription--paywall) > .screen-title {
     --fx-in-y: 12px;
-    animation: fx-in-slide 360ms var(--fx-out) backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .subscription--upgrade .cta-bar {
-    animation: fx-in-fade 240ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .subscription--upgrade .cta-button {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) backwards;
   }
 
-  /* A section's tiles and its caption arrive on their own; the facts' island is one tile. */
   html:not(.fx-reduce) .subscription:not(.subscription--paywall) .section:not(.sub-facts) {
     animation: none;
   }
 
   html:not(.fx-reduce) .subscription:not(.subscription--paywall) :is(.cell--plan, .sub-facts, .section--tiles .cell) {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) calc(var(--fx-t, 80ms) + var(--fx-i, 0) * 70ms) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) calc(var(--fx-t, 80ms) + var(--fx-i, 0) * 70ms) backwards;
   }
 
   html:not(.fx-reduce) .subscription:not(.subscription--paywall) .section-footer {
     --fx-in-y: 6px;
-    animation: fx-in-slide 260ms var(--fx-out) calc(var(--fx-t, 80ms) + var(--fx-i, 0) * 70ms) backwards;
+    animation: fx-in-slide 300ms var(--fx-in-out) calc(var(--fx-t, 80ms) + var(--fx-i, 0) * 70ms) backwards;
   }
 
   .subscription--upgrade {
@@ -766,69 +669,47 @@
   }
 }
 
-/* The paywall's entrance, one thing after another down the page: the pay bar and the title, the subtitle, each plan
-   tile, the footer, the features tile, the actions. All of it runs from the first paint on keyframes that fill
-   backwards, so a part is held out of sight by its first keyframe until its turn and its natural style is the end:
-   nothing waits on script. What arrives eases out (--fx-out), a colour that settles eases at both ends
-   (--fx-in-out), and only icons scale, on the soft spring (--fx-soft); text fades and slides. The plan tiles start
-   70 ms apart, and what lies under them waits for the last of them; only the was and now of a tile with a struck
-   price runs on past it.
-   This rule is the whole entrance under reduced motion, which the root's fx-reduce class follows: blocks fade in. */
 .home--paywall :is(.hero-title, .hero-subtitle, .cta-bar),
 .home--paywall .fx-sheet > .section {
-  animation: fx-in-fade 200ms ease-out backwards;
+  animation: fx-in-fade 300ms var(--fx-in-out) backwards;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* A block's parts arrive on their own. */
+
   html:not(.fx-reduce) .home--paywall .fx-sheet > .section {
     animation: none;
   }
 
-  /* The bar is there before any row it could cover, and it does not travel: its button rises inside it. */
   html:not(.fx-reduce) .home--paywall .cta-bar {
-    animation: fx-in-fade 240ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .home--paywall .cta-button {
     --fx-in-y: 12px;
-    animation: fx-in-slide 400ms var(--fx-out) backwards;
+    animation: fx-in-slide 400ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .home--paywall .hero-title {
     --fx-in-y: 10px;
-    animation: fx-in-slide 420ms var(--fx-out) backwards;
+    animation: fx-in-slide 420ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .home--paywall .hero-subtitle {
     --fx-in-y: 8px;
-    animation: fx-in-slide 420ms var(--fx-out) 40ms backwards;
+    animation: fx-in-slide 420ms var(--fx-in-out) 40ms backwards;
   }
 
-  /* A plan tile grows out of its disc. It fades in as a stub that holds only the disc, which pops; the tile unrolls
-     from that stub to its end under a clip that keeps the round corners. The name comes out of the disc's side once
-     the tile's end has passed it with room to spare, so the end never cuts a letter; then the amount, then the value
-     block, and, once the clip is gone, the pill it would have cut; the chosen state comes last. --fx-t is the tile's
-     start, which its parts count from. The clip rounds only the end that moves; at the tile's still end it lies a
-     pixel outside, square, so that end's own corners are drawn the same under the clip and without it. Its shapes
-     are mirrored where the writing runs the other way. */
   html:not(.fx-reduce) .home--paywall .cell--plan {
     --fx-t: 80ms;
     --fx-stub: calc(2 * var(--space-16) + 28px);
-    --fx-open-from: inset(0 calc(100% - var(--fx-stub)) 0 -1px round 0 var(--island-radius) var(--island-radius) 0);
-    --fx-open-to: inset(0 0 0 -1px round 0 var(--island-radius) var(--island-radius) 0);
+    --fx-open-from: inset(0 calc(100% - var(--fx-stub)) 0 -1px round 0 var(--plan-radius-top) var(--plan-radius-bottom) 0);
+    --fx-open-to: inset(0 0 0 -1px round 0 var(--plan-radius-top) var(--plan-radius-bottom) 0);
     --fx-cap-clip: inset(1px 0 1px calc(100% - var(--island-radius)));
     animation:
-      fx-in-fade 120ms var(--fx-out) var(--fx-t) backwards,
-      fx-in-open 280ms var(--fx-in-out) calc(var(--fx-t) + 60ms) backwards;
+      fx-in-fade 300ms var(--fx-in-out) var(--fx-t) backwards,
+      fx-in-open 300ms var(--fx-in-out) calc(var(--fx-t) + 60ms) backwards;
   }
 
-  /* The tiles come as one wave, 70 ms apart, each whole: its name, its amount and its price a month, which on every
-     tile is the plain monthly price at first. Then the discount lands on all of them at one moment, --fx-drop on
-     the sheet's clock, 200 ms after the last tile has opened: the struck price steps out beside each rate, the
-     rates roll down to their own together, the pills come onto the edges and the recommended tile takes its
-     choice. A tile's parts used to come one at a time for more than a second, tile after tile 200 ms apart, so each
-     price rolled at a time of its own, long after its tile had arrived. */
   html:not(.fx-reduce) .home--paywall .cell--plan:nth-child(2) {
     --fx-t: 150ms;
   }
@@ -837,55 +718,62 @@
     --fx-t: 220ms;
   }
 
+  @supports selector(:has(+ *)) {
+    html:not(.fx-reduce) .home--paywall .cell--plan:not(.plan-emphasis--strong):first-child + .plan-lines--one:not(.plan-emphasis--strong) {
+      --fx-t: 80ms;
+    }
+
+    html:not(.fx-reduce) .home--paywall .cell--plan:not(.plan-emphasis--strong):nth-child(2) + .plan-lines--one:not(.plan-emphasis--strong) {
+      --fx-t: 150ms;
+    }
+
+    html:not(.fx-reduce) .home--paywall .cell--plan:not(.plan-emphasis--strong) + .plan-lines--one:not(.plan-emphasis--strong) > .cell-main::after {
+      top: -1px;
+    }
+  }
+
   html[dir='rtl']:not(.fx-reduce) .home--paywall .cell--plan {
-    --fx-open-from: inset(0 -1px 0 calc(100% - var(--fx-stub)) round var(--island-radius) 0 0 var(--island-radius));
-    --fx-open-to: inset(0 -1px 0 0 round var(--island-radius) 0 0 var(--island-radius));
+    --fx-open-from: inset(0 -1px 0 calc(100% - var(--fx-stub)) round var(--plan-radius-top) 0 0 var(--plan-radius-bottom));
+    --fx-open-to: inset(0 -1px 0 0 round var(--plan-radius-top) 0 0 var(--plan-radius-bottom));
     --fx-cap-clip: inset(1px calc(100% - var(--island-radius)) 1px 0);
   }
 
   html:not(.fx-reduce) .home--paywall .cell--plan .cell-check {
-    animation: fx-in-pop 320ms var(--fx-soft) var(--fx-t) backwards;
+    animation: fx-in-pop 320ms var(--fx-in-out) var(--fx-t) backwards;
   }
 
-  /* The tile's hairline is its own inset shadow, so the edge the clip moves would have none. This is that end of the
-     hairline, travelling with the clip; its top and bottom rows are cut, where the tile's own lines run, and it is
-     gone as the real end comes out from under the clip, so the line is never drawn twice. */
   html:not(.fx-reduce) .home--paywall .cell--plan > .cell-main::after {
     content: '';
     position: absolute;
     inset: 0;
-    border-radius: var(--island-radius);
+    border-radius: var(--plan-radius-top) var(--plan-radius-top) var(--plan-radius-bottom) var(--plan-radius-bottom);
     box-shadow: var(--island-shadow);
     clip-path: var(--fx-cap-clip);
     opacity: 0;
     pointer-events: none;
-    animation: fx-in-cap 280ms var(--fx-in-out) calc(var(--fx-t) + 60ms) backwards;
+    animation: fx-in-cap 300ms var(--fx-in-out) calc(var(--fx-t) + 60ms) backwards;
   }
 
   html:not(.fx-reduce) .home--paywall .plan-title {
     --fx-in-x: calc(-6px * var(--dir, 1));
     --fx-in-y: 0px;
-    animation: fx-in-slide 180ms var(--fx-out) calc(var(--fx-t) + 190ms) backwards;
+    animation: fx-in-slide 300ms var(--fx-in-out) calc(var(--fx-t) + 190ms) backwards;
   }
 
   html:not(.fx-reduce) .home--paywall .plan-total {
     --fx-in-y: 4px;
-    animation: fx-in-slide 180ms var(--fx-out) calc(var(--fx-t) + 240ms) backwards;
+    animation: fx-in-slide 300ms var(--fx-in-out) calc(var(--fx-t) + 240ms) backwards;
   }
 
   html:not(.fx-reduce) .home--paywall .plan-month {
     --fx-in-y: 8px;
-    animation: fx-in-slide 220ms var(--fx-out) calc(var(--fx-t) + 290ms) backwards;
+    animation: fx-in-slide 300ms var(--fx-in-out) calc(var(--fx-t) + 290ms) backwards;
   }
 
-  /* The moment the discount lands, the same on every tile: the last tile is open at 560 ms. In ms, which the script
-     reads (premiumbot-fx.js dropHold). */
   html:not(.fx-reduce) .home--paywall .cell--plan {
     --fx-drop: 760ms;
   }
 
-  /* A pill unrolls onto its edge from its start end, as its tile did. It used to fade in on the curve things arrive
-     on, which is four fifths done in two frames: on a screen the pill was simply there. */
   html:not(.fx-reduce) .home--paywall .plan-tab {
     --fx-open-from: inset(0 100% 0 0 round var(--badge-radius));
     --fx-open-to: inset(0 0 0 0 round var(--badge-radius));
@@ -896,42 +784,30 @@
     --fx-open-from: inset(0 0 0 100% round var(--badge-radius));
   }
 
-  /* The chosen state arrives with the discount, drawn and not switched on: the ring runs along the tile's edges
-     from its start end, the wash comes up under it, the disc pops, the check after it. They are held on the layer's
-     two parts and on the scale property, not on the opacity and transform that a choice transitions, and on every
-     tile, so a tap during the entrance moves the choice and nothing blinks. */
   html:not(.fx-reduce) .home--paywall .plan-fill::before {
-    animation: fx-in-fade 320ms ease-out var(--fx-drop) backwards;
+    animation: fx-in-fade 320ms var(--fx-in-out) var(--fx-drop) backwards;
   }
 
-  html:not(.fx-reduce) .home--paywall .plan-fill::after {
+  html:not(.fx-reduce) .home--paywall .plan-fill::after,
+  html:not(.fx-reduce) .home--paywall .fx-ring {
     --fx-open-from: inset(0 100% 0 0);
     --fx-open-to: inset(0 0 0 0);
     animation: fx-in-open 380ms var(--fx-in-out) var(--fx-drop) backwards;
   }
 
-  html[dir='rtl']:not(.fx-reduce) .home--paywall .plan-fill::after {
+  html[dir='rtl']:not(.fx-reduce) .home--paywall .plan-fill::after,
+  html[dir='rtl']:not(.fx-reduce) .home--paywall .fx-ring {
     --fx-open-from: inset(0 0 0 100%);
   }
 
   html:not(.fx-reduce) .home--paywall .cell--plan .cell-check::before {
-    animation: fx-in-grow 360ms var(--fx-soft) var(--fx-drop) backwards;
+    animation: fx-in-grow 360ms var(--fx-in-out) var(--fx-drop) backwards;
   }
 
   html:not(.fx-reduce) .home--paywall .cell--plan .cell-check .icon {
-    animation: fx-in-grow 360ms var(--fx-soft) calc(var(--fx-drop) + 60ms) backwards;
+    animation: fx-in-grow 360ms var(--fx-in-out) calc(var(--fx-drop) + 60ms) backwards;
   }
 
-  /* Was and now, on a tile with a struck price. The rate comes in with its tile's price side and shows the struck
-     figure, the plain monthly price (premiumbot-fx.js puts it there when fx-in-roll starts and holds it until
-     --fx-drop). At the drop that figure is struck where it stands and then goes to the struck price's place, drawn
-     down to its size and its grey (premiumbot-fx.js wasGhost), while the rate's own figure rolls in where it
-     stood, white until it has landed; then the recommended tile's cools to its gold. The struck price itself is
-     shown as the figure arrives, over the last 60 ms of its way: 120 ms after the drop it sets off and 380 ms
-     later it is there, the script's WAS_MOVE_AFTER_MS, WAS_MOVE_MS and WAS_SWAP_MS. The rate's fade is linear: it
-     is five frames long, and eased it would be a step. A tile on one line has no struck price (components.css
-     .plan-lines--one) and none of this. A copy the drum makes of the rate is not the rate and takes no part in
-     this. */
   html:not(.fx-reduce) .home--paywall .cell--plan:not(.plan-lines--one) .plan-was {
     animation: fx-in-fade 60ms linear calc(var(--fx-drop) + 440ms) backwards;
   }
@@ -940,31 +816,21 @@
     animation: fx-in-roll 80ms linear calc(var(--fx-t) + 290ms) backwards;
   }
 
-  html:not(.fx-reduce) .home--paywall .plan-emphasis--strong:not(.plan-lines--one) .plan-rate:not(.fx-drum-copy) {
-    animation:
-      fx-in-roll 80ms linear calc(var(--fx-t) + 290ms) backwards,
-      fx-in-tint 480ms var(--fx-in-out) calc(var(--fx-drop) + 520ms) backwards;
-  }
-
-  /* From here on: after the last plan tile, which is in by 540 ms. */
   html:not(.fx-reduce) .home--paywall .section-footer {
     --fx-in-y: 6px;
-    animation: fx-in-slide 260ms var(--fx-out) 560ms backwards;
+    animation: fx-in-slide 300ms var(--fx-in-out) 560ms backwards;
   }
 
-  /* The features tile, then the seven tiles its drum shows, from the middle place outward, 40 ms apart (--fx-i is a
-     place's distance from the middle). Each pops where it stands: fx-in-perk keeps its place and halves its scale. */
   html:not(.fx-reduce) .home--paywall .fx-sheet > .section:not(.plans):not(.section--actions) {
     --fx-t: 600ms;
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) var(--fx-t) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) var(--fx-t) backwards;
   }
 
-  /* The action tiles in reading order, each with its icon tile. */
   html:not(.fx-reduce) .home--paywall .section--actions .cell {
     --fx-t: 640ms;
     --fx-in-y: 12px;
-    animation: fx-in-slide 300ms var(--fx-out) var(--fx-t) backwards;
+    animation: fx-in-slide 300ms var(--fx-in-out) var(--fx-t) backwards;
   }
 
   html:not(.fx-reduce) .home--paywall .section--actions .cell:nth-child(2) {
@@ -985,22 +851,16 @@
 
   html:not(.fx-reduce) .home--paywall .section--actions .icon-tile {
     animation:
-      fx-in-fade 140ms var(--fx-out) var(--fx-pop) backwards,
-      fx-in-pop 280ms var(--fx-soft) var(--fx-pop) backwards;
+      fx-in-fade 300ms var(--fx-in-out) var(--fx-pop) backwards,
+      fx-in-pop 300ms var(--fx-in-out) var(--fx-pop) backwards;
   }
 
 }
 
-/* The giveaway screens' entrance, in the paywall's keyframes and curves, one thing after another: the object pops on
-   the soft spring, the title rises, then the words, then the sheet from the top down, 70 ms apart, each piece whole:
-   the switch, a header with its first tile, the tiles after it, a note. The docked bar is there from the first frame
-   and its capsule rises inside it. Only the object scales; text and tiles fade and slide. The winners block arrives
-   by its body: the script may put a row of facts in the track's place at any time, and a row built then must play no
-   entrance of its own. This rule is the whole entrance under reduced motion: short fades. */
 .commerce--giveaway :is(.pm-mark, .hero-title, .hero-subtitle),
 .commerce--giveaway .fx-sheet > :is(.segmented, .section, .cta-bar),
 .commerce--giveaway .fx-sheet > .gw-prize > .section {
-  animation: fx-in-fade 200ms ease-out backwards;
+  animation: fx-in-fade 300ms var(--fx-in-out) backwards;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1011,37 +871,35 @@
 
   html:not(.fx-reduce) .commerce--giveaway .pm-mark {
     animation:
-      fx-in-fade 140ms var(--fx-out) backwards,
-      fx-in-pop 360ms var(--fx-soft) backwards;
+      fx-in-fade 300ms var(--fx-in-out) backwards,
+      fx-in-pop 360ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .commerce--giveaway .hero-title {
     --fx-in-y: 12px;
-    animation: fx-in-slide 360ms var(--fx-out) 120ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 120ms backwards;
   }
 
   html:not(.fx-reduce) .commerce--giveaway .hero-subtitle {
     --fx-in-y: 8px;
-    animation: fx-in-slide 360ms var(--fx-out) 200ms backwards;
+    animation: fx-in-slide 360ms var(--fx-in-out) 200ms backwards;
   }
 
   html:not(.fx-reduce) .commerce--giveaway .cta-bar {
-    animation: fx-in-fade 240ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .commerce--giveaway .cta-button {
     --fx-in-y: 12px;
-    animation: fx-in-slide 400ms var(--fx-out) backwards;
+    animation: fx-in-slide 400ms var(--fx-in-out) backwards;
   }
 
-  /* The sheet's pieces: --fx-t is a section's turn and --fx-i a piece's place in it. The switch comes first, at 280;
-     a note follows the two tiles its section may hold. */
   html:not(.fx-reduce) .commerce--giveaway .fx-sheet > .segmented,
   html:not(.fx-reduce) .commerce--giveaway .fx-sheet > .section > :is(.section-header, .section-footer),
   html:not(.fx-reduce) .commerce--giveaway .fx-sheet > .section:nth-of-type(-n + 2) .cell,
   html:not(.fx-reduce) .commerce--giveaway .fx-sheet > .section:nth-of-type(n + 3) > .section-body {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) calc(var(--fx-t, 280ms) + var(--fx-i, 0) * 70ms) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) calc(var(--fx-t, 280ms) + var(--fx-i, 0) * 70ms) backwards;
   }
 
   .commerce--giveaway .fx-sheet > .section {
@@ -1056,14 +914,11 @@
     --fx-t: 630ms;
   }
 
-  /* A page that holds both prizes keeps each prize's sections in a group of its own (.gw-prize), after the sheet's
-     first section: the group's first is the sheet's second, its tiles one by one, and those after it come by their
-     bodies. */
   html:not(.fx-reduce) .commerce--giveaway .fx-sheet > .gw-prize > .section > :is(.section-header, .section-footer),
   html:not(.fx-reduce) .commerce--giveaway .fx-sheet > .gw-prize > .section:nth-of-type(1) .cell,
   html:not(.fx-reduce) .commerce--giveaway .fx-sheet > .gw-prize > .section:nth-of-type(n + 2) > .section-body {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) calc(var(--fx-t, 280ms) + var(--fx-i, 0) * 70ms) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) calc(var(--fx-t, 280ms) + var(--fx-i, 0) * 70ms) backwards;
   }
 
   .commerce--giveaway .fx-sheet > .gw-prize > .section {
@@ -1090,10 +945,6 @@
   }
 }
 
-/* The giveaway's two prizes as one page (premiumbot.js onPrizeSwitch). A page that came by the switch plays no
-   entrance on what both prizes share, the object, the title, the words and the switch: they stand where they stood,
-   and the star turns into the other one in place. The sheet under them plays none either where the script moves
-   its pieces itself (pm-swap-all). Only these elements' own entrances are set aside, which is all they animate. */
 html.pm-swap .commerce--giveaway :is(.pm-mark, .hero-title, .hero-subtitle),
 html.pm-swap .commerce--giveaway .fx-sheet > .segmented {
   animation: none !important;
@@ -1106,9 +957,6 @@ html.pm-swap-all .commerce--giveaway .cta-button {
   animation: none !important;
 }
 
-/* What leaves in that change is a layer of copies over the page, taken at the tap and placed by their rects: each
-   copy brings its ancestors as boxless wrappers, so it is styled as it was. Nothing in the layer plays an animation
-   of its own or takes a pointer; the script moves the copies. */
 .pm-ghost {
   position: fixed;
   inset: 0;
@@ -1124,13 +972,6 @@ html.pm-swap-all .commerce--giveaway .cta-button {
   transition: none !important;
 }
 
-/* The switch's capsule on its way (premiumbot.js prizeSlide): a box of its prize's fill over the track, which the
-   script slides from one segment to the other while the segments' own fill is put out. It leaves in the fill of the
-   prize it leaves and arrives in the other's: the second fill is a layer inside it that comes up as it goes
-   (screens-commerce.css --prize-premium, --prize-stars). Over the fills it holds a row of the switch's labels in the
-   ink that stands on them, with no track and no fill of its own, moved against the capsule so that it lies on the
-   track's own row: the capsule shows the labels under it in its ink. The page's own switch stays out of sight under
-   the copy for as long as the copy is there, so one capsule shows and not two. */
 html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   visibility: hidden;
 }
@@ -1145,7 +986,7 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   overflow: hidden;
   border-radius: 16px;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
-  /* The box is an i element: its labels stand upright as the track's do. */
+
   font-style: normal;
 }
 
@@ -1160,6 +1001,7 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
 
 .segment-thumb--stars {
   background: var(--prize-stars);
+  text-shadow: var(--gold-shade);
 }
 
 .segment-thumb > .segment-thumb-row {
@@ -1227,17 +1069,9 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   }
 }
 
-/* fx-in-fade under a name of its own, which the script listens for: where the rate's turn comes, its drum rolls. */
 @keyframes fx-in-roll {
   from {
     opacity: 0;
-  }
-}
-
-/* A figure comes in white and settles into its own colour: the recommended rate cools once it has landed. */
-@keyframes fx-in-tint {
-  from {
-    color: var(--text);
   }
 }
 
@@ -1263,8 +1097,6 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   font-variant-numeric: tabular-nums;
 }
 
-/* Press and lift share one transform so they compose: tiles and cards go to 0.97 in 120 ms and back in 240 ms,
-   without overshoot. Rows only highlight (components.css .is-tappable). */
 .fx-press {
   transform: translate(0, var(--fx-press-lift, 0px)) scale(var(--fx-s, 1));
   transition:
@@ -1282,10 +1114,6 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   --fx-s: 1;
 }
 
-/* On the paywall a press answers by tone and nothing scales: a veil over a tile's glass, a shade over the pay button's
-   fill, in fast and out softly, on opacity alone. The veil ends on the colour a pressed tile takes on other screens
-   (--pressed over the surface). That change of colour is set aside here: a tile's pressed state reads --press, which
-   holds its resting surface, and the button keeps its resting fill. */
 .home--paywall :is(.cell, .cta-button).fx-press::after {
   content: '';
   position: absolute;
@@ -1315,66 +1143,51 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   background-color: var(--tone-solid);
 }
 
-/* Choosing a plan on the paywall: the wash and ring of the tile left fade out as the chosen tile's fade in; the chosen
-   disc pops from its centre on the soft spring, its check after it; the disc left fades where it stands and gives up
-   its scale only once it is out of sight. Under reduced motion all of it is a short fade. */
 .home--paywall .cell--plan .cell-check::before {
   opacity: 0;
 }
 
 .home--paywall .plan-fill {
-  transition: opacity 160ms ease-out;
+  transition: opacity 300ms var(--fx-in-out);
 }
 
 .home--paywall .cell--plan .cell-check::before,
 .home--paywall .cell--plan .cell-check .icon {
   transition:
-    opacity 160ms ease-out,
-    transform 0s linear 160ms;
+    opacity 300ms var(--fx-in-out),
+    transform 0s linear 300ms;
 }
 
 .home--paywall .cell--plan .cell-input:checked + .cell-check::before,
 .home--paywall .cell--plan .cell-input:checked + .cell-check .icon {
-  transition: opacity 160ms ease-out;
+  transition: opacity 300ms var(--fx-in-out);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not(.fx-reduce) .home--paywall .plan-fill {
-    transition: opacity 240ms var(--fx-out);
+    transition: opacity 300ms var(--fx-in-out);
   }
 
   html:not(.fx-reduce) .home--paywall .cell--plan .cell-check::before,
   html:not(.fx-reduce) .home--paywall .cell--plan .cell-check .icon {
     transition:
-      opacity 200ms var(--fx-out),
-      transform 0s linear 200ms;
+      opacity 300ms var(--fx-in-out),
+      transform 0s linear 300ms;
   }
 
   html:not(.fx-reduce) .home--paywall .cell--plan .cell-input:checked + .cell-check::before {
     transition:
-      transform 360ms var(--fx-soft),
-      opacity 80ms linear;
+      transform 360ms var(--fx-in-out),
+      opacity 300ms var(--fx-in-out);
   }
 
   html:not(.fx-reduce) .home--paywall .cell--plan .cell-input:checked + .cell-check .icon {
     transition:
-      transform 360ms var(--fx-soft) 40ms,
-      opacity 120ms linear 40ms;
+      transform 360ms var(--fx-in-out) 40ms,
+      opacity 300ms var(--fx-in-out) 40ms;
   }
 }
 
-/* The charge and the path of attention (premiumbot-fx.js). The charge is a streak of gold light that runs along the
-   recommended plan tile's edge, over a faint sheen that crosses the tile's face; the path ends in a soft band of
-   white light crossing the pay button. Each is a layer the script adds, under its host's content and over its
-   surface, holding one band of light that the script moves by transform while the layer's opacity lights and spends
-   it. The edge layer shows through a mask that is its border box less its content box, so only the tile's rim
-   takes the light; the sheen is cut to the tile's round edge and the button's band to the capsule. The streak's
-   core is white, since on the chosen tile it runs along a ring that is gold already, and the sheen is the pale of
-   that core, which stays clean over the tile's glass where the gold would muddy it. */
-/* The light that goes round the recommended tile's ring (premiumbot-fx.js runComet): an SVG over the tile, its paths
-   the dashes of one line on the ring, drawn by the script. The strokes are the ring's gold, each a third lit, so
-   where more of them lie over each other, towards the point, the stroke is brighter; the shorter ones are paler,
-   and the point is almost white and wider. The glow is the strokes' own shadow. At rest no dash is drawn. */
 .fx-comet {
   position: absolute;
   top: 0;
@@ -1383,24 +1196,36 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   height: 100%;
   overflow: visible;
   fill: none;
-  stroke: #ffc43d;
+  stroke: #b3c2ff;
   stroke-width: 2px;
   stroke-linecap: round;
   stroke-dasharray: 0 9999;
-  stroke-opacity: 0.3;
   opacity: 0;
   pointer-events: none;
-  filter: drop-shadow(0 0 2px #ffe9a8) drop-shadow(0 0 7px rgb(255 196 61 / 0.9));
+  filter: drop-shadow(0 0 2px #e4eaff) drop-shadow(0 0 7px rgb(124 140 255 / 0.9));
 }
 
-.fx-comet > :nth-child(n + 5) {
-  stroke: #ffe9a8;
+.fx-comet > :nth-child(n + 49) {
+  stroke: #e4eaff;
 }
 
 .fx-comet > :last-child {
-  stroke: #fffdf2;
+  stroke: #fff;
   stroke-width: 3.5px;
   stroke-opacity: 1;
+}
+
+.pack-tile > .fx-comet {
+  stroke: #ffc43d;
+  filter: drop-shadow(0 0 2px #ffe9a8) drop-shadow(0 0 7px rgb(255 196 61 / 0.9));
+}
+
+.pack-tile > .fx-comet > :nth-child(n + 49) {
+  stroke: #ffe9a8;
+}
+
+.pack-tile > .fx-comet > :last-child {
+  stroke: #fffdf2;
 }
 
 .fx-band {
@@ -1411,7 +1236,6 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   pointer-events: none;
 }
 
-/* The layer fills the pay button and takes its round ends from it. */
 .fx-band {
   overflow: hidden;
   border-radius: inherit;
@@ -1427,25 +1251,168 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
 .fx-band > i {
   width: 90px;
   background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.29) 50%, rgb(255 255 255 / 0));
+  -webkit-mask-image: linear-gradient(#000 12%, rgb(0 0 0 / 0.24) 29%);
+  mask-image: linear-gradient(#000 12%, rgb(0 0 0 / 0.24) 29%);
 }
 
-/* On the gold button the band is a glint: a narrow slanted streak of white, twice as strong as the band on blue,
-   which the gold needs to show it at all. It crosses with the light on the tile's ring, on the same clock
-   (premiumbot-fx.js charge). */
 :is(.home--paywall, .subscription--paywall, .subscription--upgrade, .commerce--gift):has(.plan-emphasis--strong .cell-input:checked) .cta-button--premium:not([aria-disabled='true']) .fx-band > i {
-  width: 100px;
-  background: linear-gradient(105deg, rgb(255 255 255 / 0) 32%, rgb(255 255 255 / 0.6) 50%, rgb(255 255 255 / 0) 68%);
+  width: 140px;
+  background: linear-gradient(var(--fx-lean, 105deg), rgb(255 255 255 / 0) 22%, rgb(255 255 255 / var(--glass-glint)) 50%, rgb(255 255 255 / 0) 78%);
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
-/* The pay button's parts (src/ui/components/cta.ts): the label on one line, the amount its second line at
-   11/16 500. Pressed, the fill darkens in place at once and eases back on release; an inactive button fades to the
-   grey fill. */
+.cta-button--premium {
+  --glass-light: 0.6;
+  --glass-edge: 0.45;
+  --glass-a: 6100ms;
+  --glass-b: 8300ms;
+  --glass-c: 10700ms;
+  --glass-travel: 1;
+  --glass-glint: 0.045;
+  --glass-rim: 0.18;
+}
+
+.fx-liquid {
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  transition: opacity 320ms var(--fx-in-out);
+  -webkit-mask-image: linear-gradient(rgb(0 0 0 / var(--glass-edge)), #000 32%, #000 68%, rgb(0 0 0 / var(--glass-edge)));
+  mask-image: linear-gradient(rgb(0 0 0 / var(--glass-edge)), #000 32%, #000 68%, rgb(0 0 0 / var(--glass-edge)));
+}
+
+.fx-flow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+  pointer-events: none;
+}
+
+.fx-flow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.12)),
+    linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 10px);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / var(--glass-rim, 0.18)),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16);
+}
+
+.fx-flow > i,
+.fx-ring > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 166.67%;
+  height: 100%;
+  transform: translateX(-20%);
+  will-change: transform;
+}
+
+.fx-flow > i {
+  background: var(--premium-fill);
+}
+
+.fx-ring > i {
+  background: var(--premium-run);
+}
+
+.cta-button--premium:has(> .fx-flow)::before {
+  content: none;
+}
+
+.fx-liquid > i {
+  position: absolute;
+  top: -35%;
+  left: 0;
+  width: 55%;
+  height: 170%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / var(--glass-light)), rgb(255 255 255 / calc(var(--glass-light) * 0.7)) 45%, rgb(255 255 255 / calc(var(--glass-light) * 0.2)) 80%, rgb(255 255 255 / 0));
+  transform: translate(20%, -2%);
+  will-change: transform;
+}
+
+.fx-liquid > i:nth-child(2) {
+  transform: translate(110%, 0);
+}
+
+.fx-liquid > i:nth-child(3) {
+  transform: translate(70%, -1%) scale(0.95);
+}
+
+:is(.home--paywall, .subscription--paywall, .subscription--upgrade, .commerce--gift):has(.plan-emphasis--strong .cell-input:checked) .cta-button--premium:not([aria-disabled='true']) > .fx-liquid {
+  opacity: 1;
+}
+
+@keyframes fx-liquid-a {
+  from {
+    transform: translate(calc(-70% * var(--glass-travel)), -14%) scale(0.9);
+  }
+
+  to {
+    transform: translate(calc(150% * var(--glass-travel)), 10%) scale(1.1);
+  }
+}
+
+@keyframes fx-liquid-b {
+  from {
+    transform: translate(calc(170% * var(--glass-travel)), 12%) scale(1.08);
+  }
+
+  to {
+    transform: translate(calc(-40% * var(--glass-travel)), -12%) scale(0.88);
+  }
+}
+
+@keyframes fx-liquid-c {
+  from {
+    transform: translate(calc(-30% * var(--glass-travel)), -16%) scale(0.85);
+  }
+
+  to {
+    transform: translate(calc(160% * var(--glass-travel)), 14%) scale(1.12);
+  }
+}
+
+:is(.cell--plan.plan-emphasis--strong, .pack-tile) > .plan-tab {
+  isolation: isolate;
+}
+
+.plan-tab > .fx-band > i {
+  width: 44px;
+  background: linear-gradient(var(--fx-lean, 105deg), rgb(255 255 255 / 0) 13%, rgb(255 255 255 / 0.5) 50%, rgb(255 255 255 / 0) 87%);
+  -webkit-mask-image: linear-gradient(#000 4%, rgb(0 0 0 / 0.08) 14.5%);
+  mask-image: linear-gradient(#000 4%, rgb(0 0 0 / 0.08) 14.5%);
+}
+
+.pack-tile > .plan-tab > .fx-band > i {
+  background: linear-gradient(var(--fx-lean, 105deg), rgb(255 233 168 / 0) 13%, rgb(255 233 168 / 0.6) 50%, rgb(255 233 168 / 0) 87%);
+}
+
+html[dir='rtl'] .fx-band {
+  --fx-lean: 255deg;
+}
+
 .cta-button.cta-button--premium {
   flex-direction: column;
   transition:
     transform 240ms ease-out,
     color 200ms ease-out,
-    background-color 200ms ease-out;
+    background-color 200ms ease-out,
+    box-shadow 240ms ease-out;
 }
 
 .cta-button--premium > .cta-content {
@@ -1458,7 +1425,6 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   transition: opacity 200ms ease-out;
 }
 
-/* The label being replaced, over the new one while it leaves (cta.ts). */
 .cta-line {
   display: flex;
   align-items: center;
@@ -1470,10 +1436,6 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   min-width: 0;
 }
 
-/* A line the drum rolls out (premiumbot-fx.js roll): a copy of the line as it stood, laid over its place and out of
-   the flow, so nothing around it moves. The script gives it the line's width and moves it from this corner to where
-   the line stood; no limit of the box it lies in, which the new line may have narrowed, squeezes it. After the
-   line's own rules, which it has to outrank. */
 .fx-drum-copy {
   position: absolute;
   top: 0;
@@ -1483,32 +1445,52 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   pointer-events: none;
 }
 
-/* The words of the recommended plan's label are drawn with their ink as a picture: the ink all along and, in it, one
-   band of light, 32 px across, which stands 40 px before the words and which the script runs through them as the
-   light on the ring passes under (premiumbot-fx.js runComet), so the words catch the light after the label's star
-   does. The picture is 2000 px wide with the band in its middle, so it covers the words wherever the band
-   stands. Only the glyphs' fill is taken off: the colour stays the ink, which the divider and the star are drawn
-   in. Where colours are forced the words are plain. */
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  .cell--plan.plan-emphasis--strong > .plan-tab > :is(.plan-tab-label, .badge) {
-    background: linear-gradient(90deg, var(--gold-ink) calc(50% - 16px), #fff 50%, var(--gold-ink) calc(50% + 16px)) -1040px 0 / 2000px 100% no-repeat;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+@keyframes pm-flow {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-40%);
   }
 }
 
-@media (forced-colors: active) {
-  .cell--plan.plan-emphasis--strong > .plan-tab > :is(.plan-tab-label, .badge) {
-    background: none;
-    -webkit-text-fill-color: currentcolor;
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.fx-reduce) .cta-button--premium::before,
+  html:not(.fx-reduce) .cell--plan.plan-emphasis--strong .plan-fill::after {
+    background-position: 0 0;
+  }
+
+  html:not(.fx-reduce) .fx-flow > i,
+  html:not(.fx-reduce) .fx-ring > i {
+    animation: pm-flow 4500ms ease-in-out infinite alternate;
+    animation-play-state: var(--pm-flow, paused);
+  }
+
+  html:not(.fx-reduce):not(.fx-away) :is(.home--paywall, .subscription--paywall, .subscription--upgrade, .commerce--gift):has(.plan-emphasis--strong .cell-input:checked) .cta-button--premium:not([aria-disabled='true']) {
+    --pm-flow: running;
+  }
+
+  html:not(.fx-reduce):not(.fx-away) .cell-input:checked ~ .plan-fill {
+    --pm-flow: running;
+  }
+
+  html:not(.fx-reduce) .fx-liquid > i {
+    animation: fx-liquid-a var(--glass-a) ease-in-out infinite alternate;
+    animation-play-state: var(--pm-flow, paused);
+  }
+
+  html:not(.fx-reduce) .fx-liquid > i:nth-child(2) {
+    animation-name: fx-liquid-b;
+    animation-duration: var(--glass-b);
+  }
+
+  html:not(.fx-reduce) .fx-liquid > i:nth-child(3) {
+    animation-name: fx-liquid-c;
+    animation-duration: var(--glass-c);
   }
 }
 
-/* The struck price on its way (premiumbot-fx.js wasGhost): the figure the rate first showed, whose type the script
-   takes to the struck price's as it goes, and on it the struck price's bar, the same as that price's own
-   (components.css .plan-was::after): 2 px thick through the figure's middle, 2 px past it at both sides, tilted
-   about its own middle. The script draws it from its start end. */
 .fx-was-ghost {
   will-change: transform;
 }
@@ -1524,28 +1506,19 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   pointer-events: none;
 }
 
-/* The figures a rate rolls through are white: only the rate itself takes its tile's colour, once it has landed. */
 .home--paywall .plan-rate.fx-drum-copy {
   color: var(--text);
 }
 
-/* A rate's line is the box its drum's copies are placed against, whatever moves above it. The price side slides in
-   as the drum is set, and a block that slides is such a box only while it does: the copy of the figure would jump
-   out of its window the moment the slide ended. */
 .home--paywall .plan-rate-line {
   position: relative;
 }
 
-/* While a rate rolls (the drum marks the box it rolls in), its window fades out at its top and bottom edges, so a
-   figure passing an edge dissolves into it and is not sliced. The fades lie clear of the figures at rest, so the
-   window shows them the same with the mask and without. */
 .home--paywall .plan-rate-line.fx-rolling {
   -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent);
   mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent);
 }
 
-/* The pay button's label stands alone: the arrow that followed it is gone. A page that still prints the arrow's span
-   shows nothing in its place and keeps the label centred. */
 .cta-arrow {
   display: none;
 }
@@ -1564,33 +1537,28 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   margin: 0;
 }
 
-/* The features screen's entrance, in the paywall's keyframes and curves: the bar and the title at once, then the
-   tiles from the top down, each whole, 70 ms apart: the limits, then the features. The features past the sixth,
-   which a tall phone's first screen ends on, come with it: none waits out of sight, and none shows before a tile
-   above it. This rule is the whole entrance under reduced motion, which the root's fx-reduce class follows: short
-   fades. */
 .features :is(.screen-title, .section--limits, .cell--feature, .cta-bar) {
-  animation: fx-in-fade 200ms ease-out backwards;
+  animation: fx-in-fade 300ms var(--fx-in-out) backwards;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not(.fx-reduce) .features .cta-bar {
-    animation: fx-in-fade 240ms var(--fx-out) backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .features .cta-button {
     --fx-in-y: 12px;
-    animation: fx-in-slide 400ms var(--fx-out) backwards;
+    animation: fx-in-slide 400ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .features .screen-title {
     --fx-in-y: 10px;
-    animation: fx-in-slide 420ms var(--fx-out) backwards;
+    animation: fx-in-slide 420ms var(--fx-in-out) backwards;
   }
 
   html:not(.fx-reduce) .features :is(.section--limits, .cell--feature) {
     --fx-in-y: 12px;
-    animation: fx-in-slide 320ms var(--fx-out) var(--fx-t, 80ms) backwards;
+    animation: fx-in-slide 320ms var(--fx-in-out) var(--fx-t, 80ms) backwards;
   }
 
   .features .cell--feature {
@@ -1618,13 +1586,6 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   }
 }
 
-/* Push and pop as each platform navigates, over the light field, which stays where it is
-   (src/fx/field.ts). The pages paint no page of their own, so the one under a moving page shows only where that one
-   is not; src/ui/shell.ts keeps an outgoing screen fixed in place. iOS, macOS and desktop: the new screen slides over
-   the old one, which recedes 30 % into a 10 % dim, 320 ms on a critically damped curve
-   (NavigationTransitionCoordinator.swift). The old screen's box, which clips it, travels with the new one's edge, and
-   its content 70 % of the way back, which nets the 30 %. Android: the new screen comes 48 dp in and fades up over the
-   old one, which holds still and fades out under it, 150 ms (ActionBarLayout.java). Pop is the reverse of each. */
 @media (prefers-reduced-motion: no-preference) {
   .screen {
     --fx-push: 320ms;
@@ -1637,20 +1598,3 @@ html.pm-swap-on .commerce--giveaway .segmented:not(.pm-ghost *) {
   }
 
                             }
-
-/* Snap mode (src/core/snap.ts): every screen in its final state at once, for screenshots. */
-.fx-snap *,
-.fx-snap *::before,
-.fx-snap *::after {
-  animation: none !important;
-  transition: none !important;
-}
-
-/* The snap tool's WebKit reserves a 17 px classic-scrollbar gutter, so the light would stop short of the right edge. */
-html.fx-snap {
-  scrollbar-width: none;
-}
-
-html.fx-snap::-webkit-scrollbar {
-  display: none;
-}

@@ -1,9 +1,3 @@
-/* Premium Bot Mini App fx runtime: Telegram's StarParticlesView particle field (src/fx/particles.ts, stage.ts), the
-   page's light field (src/fx/field.ts), iOS success confetti and the results burst (src/fx/confetti.ts, burst.ts),
-   the light on the best plan and the pay button's glint, the wall of what a payment unlocked,
-   in plain classic JavaScript, no build step. */
-/* The site's loader may run this file again in a document that already has it: the first run stays, with the fields
-   it holds, so a page change keeps them. */
 window.PremiumFx = window.PremiumFx || (function() {
   'use strict';
 
@@ -43,12 +37,10 @@ window.PremiumFx = window.PremiumFx || (function() {
     return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  // fx.css keys its still variants on the root's fx-reduce class.
   function syncMotion() {
     document.documentElement.classList.toggle('fx-reduce', reducedMotion());
   }
 
-  // At most 60 frames a second at any display rate, on the display's own ticks.
   function frameGate() {
     var step = 1000 / 60;
     var next = 0;
@@ -61,7 +53,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     };
   }
 
-  // Where el lies from root's padding edge, by layout offsets: a press or an entrance transforms a box, not its place.
   function offsetIn(el, root) {
     var x = 0;
     var y = 0;
@@ -72,11 +63,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     return [x, y];
   }
 
-  // ===== Particle field (Telegram Android's StarParticlesView, iOS colours and intro burst) =====
-
-  // Premium: white with the 3D star's own blue and violet (premiumbot-3d.js GRADIENT.star). A particle takes any entry
-  // with equal chance, so the repeats are the mix: three in seven white, three blue, one violet. A paid Stars result
-  // has the golds with two whites in five among them.
   var FIELD_COLORS = {
     stars: ['#fdd219', '#f9b004', '#f09903'],
     starsPaid: ['#fdd219', '#f9b004', '#f09903', '#ffffff', '#ffffff'],
@@ -84,21 +70,14 @@ window.PremiumFx = window.PremiumFx || (function() {
   };
   var SPRITE_SIZES = [4, 12, 10];
   var STRIDE = 8;
-  // The field gathers round the mark, in mark sizes from its centre: a particle is born within REACH, more often near
-  // the mark than far from it (GATHER), and has faded out by FAR, its longest drift further out, which is inside the
-  // edges of a 360 px screen around the 120 px mark.
+
   var REACH = 1.2;
   var FAR = 1.45;
   var GATHER = 1.7;
-  // A particle's drift in px a ms: StarParticlesView's 4 dp in 660 ms.
+
   var DRIFT = 4 / 660;
   var sprites = {};
 
-  // A particle as a picture: a glint. Four needles round a small core, the curve |x|^p + |y|^p = r^p with p well
-  // under one, so each arm thins to nothing at its tip and the core is a seventh of the reach; at the smallest
-  // size, where arms would not be seen, the curve is fuller and reads as a point of light. Drawn sharp, with no
-  // blur: the stars this is taken from are thinner than a pixel under a blur, a glow on a phone and a smudge on a
-  // larger screen.
   var GLINT_POWER = 0.3;
   var GLINT_POINT_POWER = 0.55;
   var GLINT_STEPS = 14;
@@ -118,7 +97,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       var power = 2 / (size < 6 ? GLINT_POINT_POWER : GLINT_POWER);
       g.translate(r, r);
       g.beginPath();
-      // One quarter of the curve at a time, from the arm on the x axis round to the same arm.
+
       for (var q = 0; q < 4; q++) {
         for (var k = 0; k < GLINT_STEPS; k++) {
           var t = (k / GLINT_STEPS) * Math.PI / 2;
@@ -154,14 +133,13 @@ window.PremiumFx = window.PremiumFx || (function() {
     var rand = Math.random;
     var introAge = Infinity;
     var boost = 1;
-    // How many of its particles a field taken on to another stage keeps where they are at its next layout, while the
-    // others start along their lives. Below zero, a layout starts the field anew.
+
     var kept = -1;
 
     var inside = function(x, y) {
       return cx + x > -15 && cx + x < w + 15 && cy + y > -15 && cy + y < h + 15;
     };
-    // No other particle within 12 px either way: particles born side by side read as one smudge.
+
     var apart = function(o, x, y) {
       for (var j = 0; j < n * STRIDE; j += STRIDE) {
         if (j !== o && Math.abs(p[j] - x) < 12 && Math.abs(p[j + 1] - y) < 12) {
@@ -173,13 +151,12 @@ window.PremiumFx = window.PremiumFx || (function() {
     var spawn = function(o) {
       var x = 0;
       var y = 0;
-      // A clipped canvas loses spawns past its edge, and a crowded spot makes a clump: a few tries keep the count on
-      // screen and the field even.
+
       for (var tries = 0; tries < 6; tries++) {
         var a = rand() * Math.PI * 2;
         var c = Math.cos(a);
         var s = Math.sin(a);
-        // Nothing inside the mark's circle once y is squashed.
+
         var near = (0.55 * mark) / Math.hypot(c, 0.6 * s);
         var r = near + Math.pow(rand(), GATHER) * Math.max(0, Math.min(w / 2, REACH * mark) - near);
         x = r * c;
@@ -203,7 +180,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         spawn(i * STRIDE);
       }
     };
-    // A particle somewhere along its life, as in a field long running; one that would have left by then is born anew.
+
     var settle = function(o) {
       spawn(o);
       var age = rand() * p[o + 5];
@@ -252,20 +229,18 @@ window.PremiumFx = window.PremiumFx || (function() {
         var age = p[o + 4];
         var rest = p[o + 5] - age;
         var out = rest < 200 ? clamp(1 - rest / 150, 0, 1) : 0;
-        // Gone at FAR, whichever way the particle lies. Distances are spawn()'s, with y unsquashed by 0.6, where the
-        // mark's circle is `edge` away in this particle's direction.
+
         var d = Math.hypot(p[o], p[o + 1] / 0.6);
         var edge = (0.55 * mark * d) / (Math.hypot(p[o], p[o + 1]) || 1);
-        // A particle keeps its light for most of its way and gives it up over the last third: fading all the way
-        // from the mark, most of the field stood at half strength, grey on the page's blue.
+
         var fade = clamp((far - d) / ((far - edge) * 0.34), 0, 1);
-        // The top 12 px stay empty: under a header, a particle on the page's first rows reads as a speck on its edge.
+
         var alpha = p[o + 6] * (1 - out) * fade * Math.min(1, (y - 12) / 12, (h - y) / 12, x / 24, (w - x) / 24);
         var image = images[p[o + 7]];
         if (!image) {
           continue;
         }
-        // On whole device pixels, at a whole size: a sprite a few pixels across laid between pixels is a smudge.
+
         var size = Math.round(image.width * overshoot(Math.min(1, age / 200)));
         if (alpha <= 0 || size <= 0) {
           continue;
@@ -302,13 +277,13 @@ window.PremiumFx = window.PremiumFx || (function() {
             }
           }
           kept = -1;
-          // In this task, so the stage's first frame shows the field whole.
+
           paint();
         } else if (fresh) {
           respawn();
         }
       },
-      // The field goes on under another stage, in its colours and count: what it holds stays where it is.
+
       carry: function(tones, total) {
         kept = w ? Math.min(count, total) : 0;
         if (total !== count) {
@@ -333,7 +308,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         if (!w) {
           return;
         }
-        // A seeded field at t = 2 s, so the still looks like any live moment.
+
         var seed = 0x5eed;
         rand = function() {
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -356,31 +331,25 @@ window.PremiumFx = window.PremiumFx || (function() {
     };
   }
 
-  // Particles for this client: Telegram Android names its performance class in the user agent.
   function particleCount(density) {
     var m = /Telegram-Android\/\S+ \([^)]*; (LOW|AVERAGE|HIGH)\)/.exec(navigator.userAgent);
     return Math.max(1, Math.round((m ? (m[1] === 'HIGH' ? 60 : m[1] === 'AVERAGE' ? 40 : 20) : 50) * density));
   }
 
-  // ===== Stages (fx/stage.ts): a hero's particle field and, on a full-screen stage, its centred content =====
-
-  // The field keeps its look around the 88 px mark of fx.css .fx-stage--compact by scaling with the mark's area.
   var COMPACT_DENSITY = Math.pow(88 / 120, 2);
-  // Reduced motion's one still frame of the field.
+
   var STILL_COUNT = 40;
-  // What a stage centres by its box, not its contents: the mark and hero media.
+
   var MEDIA = '.pm-mark, .hero-media, .result-media';
-  // Telegram's own colour art for a moment or a wait floats in the field; a plain glyph gets none.
+
   var HERO_ART = '[data-lottie-url*="premium-gift"], [data-lottie-url*="giveaway-results"], [data-lottie-url*="/empty."]';
-  // A page change ends one page's stages and mounts the next's in one task. A field waits this long for the next
-  // stage to take it on, its canvas where it was, so its particles go on through the change; not taken, it goes.
+
   var FIELD_HOLD_MS = 2000;
   var heldFields = [];
   var heldTimer = 0;
-  // The first mount is the app's launch, where a field starts new; one that starts on a later page starts whole.
+
   var launched = false;
-  // This page goes on from one the browser has unloaded: its field is the same field to the eye, so it starts whole
-  // and with no rush.
+
   var continuing = false;
 
   function dropFields() {
@@ -395,7 +364,7 @@ window.PremiumFx = window.PremiumFx || (function() {
   }
 
   function mountStage(stage) {
-    // The mark on show: a giveaway's stage holds both prizes' and keeps one out of sight.
+
     var marks = stage.querySelectorAll('.pm-mark[data-icon3d]');
     var mark = null;
     for (var k = 0; k < marks.length && !mark; k++) {
@@ -415,10 +384,10 @@ window.PremiumFx = window.PremiumFx || (function() {
       seen: typeof IntersectionObserver !== 'function',
       observers: []
     };
-    // A plain glyph, such as an error's sign, gets neither field nor glow (fx.css .fx-stage--bare).
+
     stage.classList.toggle('fx-stage--bare', !anchor);
     if (anchor) {
-      // The mark's own gradient: gold around the golden star, the Premium star's colours elsewhere.
+
       var golden = anchor.classList.contains('pm-mark--stars') || stage.classList.contains('fx-stage--stars');
       var density = stage.classList.contains('fx-stage--compact') ? COMPACT_DENSITY : 1;
       var colors = !golden ? FIELD_COLORS.premium : stage.classList.contains('fx-stage--result') ? FIELD_COLORS.starsPaid : FIELD_COLORS.stars;
@@ -427,14 +396,13 @@ window.PremiumFx = window.PremiumFx || (function() {
       entry.field = taken || particleField(colors, count);
       if (taken || launched) {
         entry.field.carry(colors, count);
-        // On screen until the observer reports, so the field moves on in the page's first frame.
+
         entry.seen = true;
       }
       stage.insertBefore(entry.field.canvas, stage.firstChild);
-      // The rush is a field's entrance: one that goes on from the page before keeps its pace.
+
       if (!taken && !continuing && !reducedMotion()) {
-        // On a launch the mark rises to its slot from the screen's middle (premiumbot.css fx-mark-rise): the
-        // field's rush is from the mark, so it waits for the mark to land.
+
         var rising = false;
         if (mark && typeof mark.getAnimations === 'function') {
           var runs = mark.getAnimations();
@@ -481,8 +449,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     return entry;
   }
 
-  // A full-screen stage centres what it shows over its bottom padding, a little above the middle but never above its
-  // top padding (fx.css .fx-stage--fill). Script, not flex: the offset rounds down to the 4 px grid.
   function centreContent(content) {
     content.style.paddingTop = '';
     var box = content.getBoundingClientRect();
@@ -491,7 +457,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     var nodes = content.querySelectorAll('*');
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
-      // Media count by their box; of the rest, only what paints: text boxes and filled surfaces.
+
       if (!node.matches(MEDIA) && (node.closest(MEDIA) || (node.childElementCount && getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)'))) {
         continue;
       }
@@ -526,13 +492,12 @@ window.PremiumFx = window.PremiumFx || (function() {
     var cy = at[1] + centre.offsetHeight / 2;
     entry.cy = Math.round(cy);
     if (entry.field) {
-      // The stage's width by twice the mark, centred on the mark, inside the stage.
+
       var top = Math.max(0, cy - size);
-      // A phone's three device pixels to one are the field's too: at two it would be drawn enlarged by half.
+
       var dpr = Math.min(window.devicePixelRatio || 1, 3);
       entry.field.canvas.style.top = top + 'px';
-      // Round a mark larger than the paywall's the field keeps the paywall's reach: by the mark's size it would run to
-      // the screen's edges and thin out to dust.
+
       entry.field.layout(stage.offsetWidth, Math.max(0, Math.min(stage.offsetHeight, cy + size) - top), cx, cy - top, Math.min(size, 120), dpr);
       if (reducedMotion()) {
         entry.field.still(STILL_COUNT);
@@ -540,25 +505,19 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // ===== The light field (fx/field.ts): one layer behind the page with its stages' light. The helper prints it with
-  // approximate geometry, which stands until this lays it out from the page. =====
-
-  // The stage classes the light reads (fx.css); layout ones such as --fill stay with the stage.
   var STAGE_LIGHT = /^fx-stage--(dark|premium|stars|gift|boost|compact|bare|result)$/;
-  // Each variant's one hue, the stage's glow, as an "r g b" triplet for fx.css --fx-accent.
+
   var STAGE_ACCENTS = { premium: '92 72 255', stars: '249 176 4', gift: '92 72 255', boost: '90 111 246' };
-  // fx.css: the first stage on a screen, whose light runs up under the safe areas.
+
   var FIRST_STAGE = '.screen > :first-child > .fx-stage:first-child, .screen > .fx-stage:first-child, .screen-banner:empty + * > .fx-stage:first-child, .screen-banner:empty + .fx-stage';
   var light = null;
 
-  // An element's layout box from the light's own origin.
   function lightBox(el, env) {
     var at = offsetIn(el, env.offsetParent);
     return { top: at[1] - env.offsetTop, left: at[0] - env.offsetLeft, width: el.offsetWidth, height: el.offsetHeight };
   }
 
-  // Each stage's light takes the stage's box, variant and mark centre; none is left for a page with no stage.
-  function placeStageLights(layer, boxes, top) {
+  function placeStageLights(layer, boxes, top, lead) {
     var parts = layer.querySelectorAll('.fx-light__stage');
     var i;
     for (i = 0; i < boxes.length; i++) {
@@ -588,7 +547,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       s.left = box.left + 'px';
       s.width = box.width + 'px';
       s.height = box.height + 'px';
-      s.top = box.top - top + 'px';
+      s.top = 'calc(var(--pm-top, 0px) + ' + (box.top - top - lead) + 'px)';
       s.removeProperty('right');
     }
     for (i = boxes.length; i < parts.length; i++) {
@@ -602,6 +561,8 @@ window.PremiumFx = window.PremiumFx || (function() {
       return;
     }
     var env = l.env;
+
+    var lead = parseFloat(getComputedStyle(env.parentNode).paddingTop) || 0;
     var boxes = [];
     var top = 0;
     var bottom = 0;
@@ -615,8 +576,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         bottom = Math.max(bottom, box.top + box.height);
       }
     }
-    // Under the stages the layer runs on from the first sheet's top to the page's end, or to the screen's on a page
-    // shorter than it.
+
     var sheets = l.page.querySelectorAll('.fx-sheet, .neon-field');
     var sheet = null;
     for (i = 0; i < sheets.length && !sheet; i++) {
@@ -632,12 +592,12 @@ window.PremiumFx = window.PremiumFx || (function() {
       top = Math.min(top, run.top);
       bottom = Math.max(bottom, run.top + run.height);
     }
-    // The layer spans its own parts, so no light holds the document past its page's end.
+
     var s = l.layer.style;
     s.top = top + 'px';
     s.height = bottom - top + 'px';
     s.removeProperty('bottom');
-    placeStageLights(l.layer, boxes, top);
+    placeStageLights(l.layer, boxes, top, lead);
   }
 
   function mountLight(root) {
@@ -650,36 +610,28 @@ window.PremiumFx = window.PremiumFx || (function() {
     light = { env: env, layer: layer, page: page, observer: null };
     layoutLight();
     if (typeof ResizeObserver === 'function') {
-      // The border box: a page's end moves with its padding too.
+
       light.observer = new ResizeObserver(layoutLight);
       light.observer.observe(page, { box: 'border-box' });
     }
   }
 
-  // ===== Confetti of our own, over the whole screen, once: foil in the mark's colours. Ribbons, discs and small
-  // stars are thrown out of the mark as it lands, turn over as they fly, each face catching the light in its turn,
-  // slow in the air and fall, swaying; a thinner fall follows them from above the screen. A piece's size is its
-  // distance: the larger fall faster and pass in front =====
-
-  // A giveaway's foil is in the features' colours, and its signs are a boost's bolt in place of the star: boosts
-  // are what a giveaway gives a channel.
   var CONFETTI_FOIL = {
     premium: ['#55a5ff', '#7d8bff', '#a767ff', '#c9a6ff', '#ffffff', '#ffd66b'],
     stars: ['#ffc43d', '#ffdc6c', '#ffab2e', '#fff3c4', '#ffffff', '#ff9f1c'],
     giveaway: ['#ef6922', '#e3433c', '#cb3e6d', '#a34cd7', '#8958ff', '#5b79ff', '#4492ff', '#41a6a5', '#3dbd4a', '#ffffff']
   };
   var CONFETTI_BOLT = [1.5, -7.5, -4, 1, -0.5, 1, -1.5, 7.5, 4, -1, 0.5, -1];
-  // Pieces thrown from the mark, and pieces that fall from above after them.
+
   var CONFETTI_BURST = 90;
   var CONFETTI_RAIN = 46;
-  // Per piece: x, y, vx, vy, turn, spin, flip, flip speed, depth, shape, colour, born, life.
+
   var CONFETTI_STRIDE = 13;
 
   function range(lo, hi) {
     return lo + Math.random() * (hi - lo);
   }
 
-  // A canvas over host, w by h CSS px, for a one-off effect; null under reduced motion or when it cannot draw.
   function effectLayer(host, className, w, h) {
     var canvas = document.createElement('canvas');
     var ctx = canvas.getContext('2d');
@@ -695,7 +647,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     return { canvas: canvas, ctx: ctx, dpr: dpr };
   }
 
-  // Clears and calls draw(dt, age), in seconds, every frame until it returns false or the canvas leaves the page.
   function playEffect(canvas, ctx, draw) {
     var start = performance.now();
     var prev = start;
@@ -731,19 +682,18 @@ window.PremiumFx = window.PremiumFx || (function() {
     for (var i = 0; i < count; i++) {
       var thrown = i < CONFETTI_BURST;
       var a = range(0, Math.PI * 2);
-      // Most of the throw stays near the mark and a few pieces go far: an even spread would be a ring.
+
       var v = thrown ? (240 + Math.pow(Math.random(), 0.55) * 860) * Math.min(1.2, h / 760) : 0;
       p.set([
         thrown ? ox : range(0, w), thrown ? oy : range(-0.5 * h, -20),
         thrown ? Math.cos(a) * v : range(-30, 30), thrown ? Math.sin(a) * v - 260 : range(60, 150),
         range(0, Math.PI * 2), range(-6, 6), range(0, Math.PI * 2), range(5, 13), range(0.6, 1.5),
-        // Three ribbons to a disc and a star; with bolts, two ribbons to a disc and two bolts.
+
         i % 5 < (bolts ? 2 : 3) ? 0 : i % 5 === (bolts ? 2 : 3) ? 1 : 2, Math.floor(Math.random() * colors.length),
         thrown ? range(0, 0.08) : range(0.3, 1.3), thrown ? range(2.2, 3.6) : range(3, 4.4)
       ], i * CONFETTI_STRIDE);
     }
-    // The sign among the pieces: a four-pointed star of radius r round the origin, or a boost's bolt as tall as
-    // a ribbon and a quarter.
+
     var sign = function(r) {
       for (var k = 0; k < (bolts ? CONFETTI_BOLT.length / 2 : 8); k++) {
         if (bolts) {
@@ -770,8 +720,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         }
         alive = true;
         var depth = p[o + 8];
-        // Air takes the throw's speed; the fall settles at a pace of the piece's own, and the piece sways as it
-        // turns over.
+
         p[o + 2] = p[o + 2] * air + Math.cos(p[o + 6] * 0.5 + n) * 70 * depth * dt;
         p[o + 3] = p[o + 3] * air + 520 * depth * dt;
         p[o] += p[o + 2] * dt;
@@ -786,7 +735,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         var size = depth * dpr;
         var cos = Math.cos(p[o + 4]);
         var sin = Math.sin(p[o + 4]);
-        // Turned over its own long axis: its height is the face's share of it, never quite edge on.
+
         var tall = Math.max(0.14, Math.abs(face));
         ctx.setTransform(cos * size, sin * size, -sin * size * tall, cos * size * tall, p[o] * dpr, p[o + 1] * dpr);
         ctx.beginPath();
@@ -800,7 +749,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         ctx.globalAlpha = alpha;
         ctx.fillStyle = colors[p[o + 10]];
         ctx.fill();
-        // The back of the foil is darker; a face square to the eye flashes.
+
         if (face < 0) {
           ctx.globalAlpha = alpha * 0.3;
           ctx.fillStyle = '#000';
@@ -816,10 +765,8 @@ window.PremiumFx = window.PremiumFx || (function() {
     });
   }
 
-  // ===== The results burst (fx/burst.ts): the field's own stars fly from the mark, once =====
-
   var BURST_COUNT = 40;
-  // Per particle: x, y, vx, vy, angle, spin, scale, life, sprite.
+
   var BURST_STRIDE = 9;
 
   function burst(host, colors) {
@@ -837,7 +784,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     var from = mark ? mark.getBoundingClientRect() : null;
     var ox = from ? from.left + from.width / 2 - box.left : box.width / 2;
     var oy = from ? from.top + from.height / 2 - box.top : box.height * 0.4;
-    // The two larger stars of the field, in its colours.
+
     var images = [];
     for (var c = 0; c < colors.length; c++) {
       for (var k = 1; k < SPRITE_SIZES.length; k++) {
@@ -874,15 +821,9 @@ window.PremiumFx = window.PremiumFx || (function() {
     });
   }
 
-  // On a paid result the show follows the mark's pop (fx.css, the state screens' entrance), which has all but landed
-  // by then.
   var BURST_AFTER_MS = 160;
   var burstTimer = 0;
 
-  // How long until a result's mark stands where the show is thrown from. A mark kept from the page before glides
-  // to its place here, and one that takes another's place turns in after it (premiumbot-3d.js glide, premiumbot.js
-  // heroTurn): both are the scripts' own animations on the mark, and the show waits them out. Thrown before
-  // that, from where the mark will be or from where it was, the confetti came out of thin air.
   function landing(mark) {
     var wait = BURST_AFTER_MS;
     var runs = mark && typeof mark.getAnimations === 'function' ? mark.getAnimations() : [];
@@ -895,12 +836,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     return wait;
   }
 
-  // ===== A waiting state's animation runs again and again. The Lottie player plays a file once, and again on a tap of
-  // its box (premiumbot-lottie.js), and offers no other way in. So a box with data-lottie-loop, its file's length and
-  // rest in ms, gets that tap from here each time the period is over: a click that does not bubble, on a box marked
-  // data-haptic="none", so only the player answers it. The clock counts as the player's does, a tenth of a second a
-  // frame at most, so a page that stalled starts the next run only once this one has ended =====
-
   var loops = [];
   var loopRaf = 0;
   var loopLast = 0;
@@ -911,7 +846,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     loopLast = now;
     for (var i = 0; i < loops.length; i++) {
       var loop = loops[i];
-      // A run starts once the file has drawn; none starts while Telegram holds the app inactive.
+
       if (!appActive || !loop.box.classList.contains('is-ready')) {
         continue;
       }
@@ -936,8 +871,6 @@ window.PremiumFx = window.PremiumFx || (function() {
       loopRaf = requestAnimationFrame(loopTick);
     }
   }
-
-  // ===== countUp (fx/effects.ts): a number eases up to its value, on the display's own ticks =====
 
   function countDuration(from, to) {
     var d = Math.abs(to - from);
@@ -972,7 +905,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         stop();
       }
     };
-    // Frames may never come; the final value must.
+
     var timer = setTimeout(function() {
       stop();
       show(format(to));
@@ -980,7 +913,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     step(start);
   }
 
-  // The count ends on the server's own text; on the way it groups its digits as that text does.
   function countFormat(to, text) {
     var group = /\d(\D+)\d{3}(?!\d)/.exec(text);
     return function(v) {
@@ -988,10 +920,8 @@ window.PremiumFx = window.PremiumFx || (function() {
     };
   }
 
-  // The values last shown, by route and place on the page.
   var shownCounts = {};
 
-  // A number counts up from the one last on screen; the first stands as the server printed it.
   function mountCounts(root) {
     var nodes = root.querySelectorAll('[data-count]');
     for (var i = 0; i < nodes.length; i++) {
@@ -1010,16 +940,9 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // ===== The entrance (fx.css fx-stagger, and the paywall's fx-in- keyframes) runs in CSS from the first paint. Content
-  // never waits on an animation: in a page whose frames do not run, a hidden one, the entrance is given up, at once or
-  // when it has stalled this long =====
-
-  // Its last part, the recommended rate's cooling (fx.css fx-in-tint), ends 1680 ms in.
   var ENTRANCE_MAX_MS = 2000;
   var entranceTimer = 0;
 
-  // The natural style is the final state, so cancelling a stalled entrance shows the content as it should be. The
-  // document lists every animation under way, those of a block's parts and of pseudo-elements among them.
   function endEntrance(root) {
     var doc = root.ownerDocument || root;
     var running = typeof doc.getAnimations === 'function' ? doc.getAnimations() : [];
@@ -1041,19 +964,12 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // ===== The drum: a line that changes rolls. The line as it stood slides up and out of a window exactly one line
-  // tall while the new one comes up from below; the window never changes size, so nothing around it moves. Every line
-  // of the strip is moved, faded by how far out it is and cut where it passes the window's edge, on transform, opacity
-  // and clip-path alone, as Web Animations =====
-
   var ROLL_MS = 320;
   var ROLL_STILL_MS = 200;
-  // The window cuts above and below only: its sides lie wide of the line.
+
   var ROLL_SIDE = '-8px';
   var rolls = [];
 
-  // One line of the strip, u lines below the window, or above it when negative. Under reduced motion nothing moves and
-  // nothing is cut: the line leaving fades out over the first half and the one arriving fades in over the second.
   function rollFrame(u, height, still) {
     var out = Math.min(Math.abs(u), 1);
     if (still) {
@@ -1067,8 +983,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     };
   }
 
-  // A line's keyframes on its way up from a to b lines below the window: its two ends and, between them, each place
-  // where its fade or its cut turns.
   function rollFrames(a, b, height, still) {
     var turns = still ? [0.5, 0, -0.5] : [1, 0, -1];
     var frames = [rollFrame(a, height, still)];
@@ -1109,14 +1023,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // roll(line, change): `line` is an element one line tall that still shows the old content, and `change` writes the
-  // new content into it. A copy of the line as it stood is laid over its place, out of the flow, and rolls out as
-  // the line itself rolls in. A change that comes while the strip is still running adds a line to it: the strip runs
-  // on from where it is, at the pace it has, so no text is ever swapped in sight; called several times in one task,
-  // it builds a strip of that many lines and rolls through them all. `timing`, when given, is the strip's own
-  // {delay, duration} in ms in place of the drum's pace. Returns the time until the strip stops, in ms, 0 when the
-  // change was made at once. The line must hold no ids, and the box its copies are placed against, the nearest
-  // positioned or transformed one above it, must stay that box while the strip runs.
   function roll(line, change, timing) {
     var state = null;
     for (var r = 0; r < rolls.length; r++) {
@@ -1136,7 +1042,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     var pace = 0;
     var copies = [];
     if (state) {
-      // Where the strip stands, and how far it ran in the frame before, read off the animation this roll takes over.
+
       var span = state.to - state.from;
       var now = state.live.currentTime || 0;
       var done = rollProgress(state.live);
@@ -1147,7 +1053,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       copies = state.copies;
       state.copies = [];
       endRoll(state);
-      // A copy that has left the window is done.
+
       while (copies.length && from >= 1) {
         var gone = copies.shift();
         gone.parentNode.removeChild(gone);
@@ -1168,7 +1074,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     spots.push(box);
     copies.push(copy);
     change();
-    // The change may move the box the copies are placed in: each goes back to where it stood.
+
     var moved = [];
     for (i = 0; i < copies.length; i++) {
       moved.push(copies[i].getBoundingClientRect());
@@ -1178,11 +1084,10 @@ window.PremiumFx = window.PremiumFx || (function() {
       copies[i].style.top = (parseFloat(copies[i].style.top) || 0) + spots[i].top - moved[i].top + 'px';
     }
     var to = copies.length;
-    // One line takes ROLL_MS, and every further line of the strip half as long again.
+
     var duration = still ? ROLL_STILL_MS : timing ? timing.duration : ROLL_MS * (1 + to - from) / 2;
     var delay = timing ? timing.delay : 0;
-    // From rest the strip eases at both ends. Taken over mid-flight it starts at the pace it had, so it never stalls,
-    // and still lands softly: the curve's first handle gives the slope at its start.
+
     var slope = pace * duration / (to - from);
     var handle = 0.65 - 0.175 * Math.min(slope, 2);
     var run = {
@@ -1191,7 +1096,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       easing: still ? 'linear' : 'cubic-bezier(' + handle.toFixed(3) + ', ' + Math.min(slope * handle, 1).toFixed(3) + ', 0.35, 1)',
       fill: 'both'
     };
-    // The box the strip rolls in is marked while it does (fx.css softens a rate's window by it).
+
     var next = {line: line, box: line.parentNode, copies: copies, from: from, to: to, all: [], live: null, timer: 0};
     next.box.classList.add('fx-rolling');
     for (i = 0; i <= to; i++) {
@@ -1201,22 +1106,13 @@ window.PremiumFx = window.PremiumFx || (function() {
     next.live.onfinish = function() {
       endRoll(next);
     };
-    // Frames may never come; the line must be left as it should be.
+
     next.timer = setTimeout(function() {
       endRoll(next);
     }, delay + duration + 100);
     rolls.push(next);
     return delay + duration;
   }
-
-  // ===== The paywall's pay label rolls to its new text. The page script writes the label up to twice in one task as it
-  // fits it (premiumbot.js ctaFit); the observer hears of those writes together, once the task is over, so it only
-  // ever sees the text that settled =====
-
-  // ===== A docked bar that stays through a page change keeps its place and its fill, and its words roll to the new
-  // page's, as the paywall's roll when a plan is chosen: words swapped in one frame on a button that stands still
-  // would be the one thing on the page that is not brought in. The label last shown is kept by its element, which
-  // still has its words after its page has left the document =====
 
   var barLabel = null;
 
@@ -1253,39 +1149,72 @@ window.PremiumFx = window.PremiumFx || (function() {
       if (text === shown) {
         return;
       }
-      // The drum copies the line as it stood, so the text last shown goes back in for the copy.
+
       label.textContent = shown;
       shown = text;
       roll(label.parentNode, function() {
         label.textContent = text;
       });
-      // The two writes just made are not news.
+
       observer.takeRecords();
     });
     labelWatch.observe(label, {childList: true, characterData: true, subtree: true});
   }
 
-  // ===== The light on the best plan and the path of attention (fx.css .fx-comet, .fx-band). The light: the star in
-  // the recommended plan's label flares and one stroke of neon goes once round the tile's ring, clockwise, out of the
-  // label and back into it (runComet). It runs as that tile's rate lands in the entrance, whenever the tile is chosen
-  // after another was, and every PATH_MS while it is the chosen one. On those beats the pay button of any screen
-  // answers on the same clock, whatever is chosen: a band of light
-  // sets off across it with the light on the ring, on the same easing, and is across as the light's point comes
-  // home. Every animation of a run is made in one task, so they keep one clock. Nothing runs while the page is hidden, the app is not active, motion is
-  // reduced or snap mode holds every screen still =====
-
   var EASE_IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)';
   var PATH_MS = 5000;
-  // No beat this soon after a plan is chosen: the choice has its own motion.
+
   var PATH_CLEAR_MS = 800;
   var path = null;
 
-  function pathLayer(host, name) {
+  function pathLayer(host, name, count) {
     var layer = document.createElement('i');
     layer.className = name;
-    layer.appendChild(document.createElement('i'));
+    for (var i = 0; i < (count || 1); i++) {
+      layer.appendChild(document.createElement('i'));
+    }
     host.appendChild(layer);
     return layer;
+  }
+
+  function mountFlow(root) {
+    var runs = typeof document.getAnimations === 'function' ? document.getAnimations() : [];
+    var buttons = root.querySelectorAll('.cta-button--premium');
+    var fills = root.querySelectorAll('.cell--plan.plan-emphasis--strong .plan-fill');
+    var i;
+    for (i = 0; i < buttons.length; i++) {
+      if (!buttons[i].querySelector(':scope > .fx-flow')) {
+        buttons[i].insertBefore(pathLayer(buttons[i], 'fx-flow'), buttons[i].firstChild);
+      }
+    }
+    for (i = 0; i < fills.length; i++) {
+      var fill = fills[i];
+      if (fill.querySelector(':scope > .fx-ring')) {
+        continue;
+      }
+      var was = null;
+      for (var j = 0; j < runs.length; j++) {
+        var effect = runs[j].effect;
+        if (runs[j].animationName === 'fx-in-open' && effect && effect.target === fill && effect.pseudoElement === '::after') {
+          was = runs[j];
+        }
+      }
+
+      var at = was ? was.currentTime : null;
+      var ring = pathLayer(fill, 'fx-ring');
+      fill.classList.add('has-flow');
+      var now = typeof ring.getAnimations === 'function' ? ring.getAnimations() : [];
+      for (var k = 0; k < now.length; k++) {
+        if (now[k].animationName !== 'fx-in-open') {
+          continue;
+        }
+        if (!was) {
+          now[k].finish();
+        } else if (at !== null) {
+          now[k].currentTime = at;
+        }
+      }
+    }
   }
 
   function pathOpen() {
@@ -1309,16 +1238,12 @@ window.PremiumFx = window.PremiumFx || (function() {
     path.lights = [];
   }
 
-  // An animation of the light on the tile, as apart from the button's band: the light alone goes out when the user
-  // moves to another plan.
   function lit(animation) {
     path.live.push(animation);
     path.lights.push(animation);
   }
 
-  // The light does not vanish between two frames: it dims where it is, on its way, over COMET_OUT_MS, and only
-  // then is its run dropped.
-  var COMET_OUT_MS = 280;
+  var COMET_OUT_MS = 300;
 
   function onPathChange() {
     if (!path || !path.tile || !path.lights.length || path.tile.querySelector('.cell-input:checked')) {
@@ -1336,28 +1261,37 @@ window.PremiumFx = window.PremiumFx || (function() {
       drop();
       return;
     }
-    var fade = layer.animate([{opacity: getComputedStyle(layer).opacity}, {opacity: 0}], {duration: COMET_OUT_MS, easing: 'ease-out', fill: 'forwards'});
+
+    var glint = path.glint;
+    var layerFrom = getComputedStyle(layer).opacity;
+    var glintFrom = glint && getComputedStyle(glint).opacity;
+    for (var i = 0; i < lights.length; i++) {
+      var effect = lights[i].effect;
+      if (effect && (effect.target === layer || effect.target === glint) && 'opacity' in effect.getKeyframes()[0]) {
+        lights[i].cancel();
+      }
+    }
+    var fade = layer.animate([{opacity: layerFrom}, {opacity: 0}], {duration: COMET_OUT_MS, easing: EASE_IN_OUT, fill: 'forwards'});
     lights.push(fade);
     path.live.push(fade);
+    if (glint) {
+      var dim = glint.animate([{opacity: glintFrom}, {opacity: 0}], {duration: COMET_OUT_MS, easing: EASE_IN_OUT, fill: 'forwards'});
+      lights.push(dim);
+      path.live.push(dim);
+    }
     fade.onfinish = drop;
   }
 
-  // The light is one stroke of neon on the tile's ring: a bright point and, behind it on the same line, a tail made of
-  // strokes that all end at the point and are each shorter than the one before, so the tail thins out evenly from
-  // the point back with no step in it. The strokes are the dashes of one SVG path, drawn over the ring, and a soft
-  // shadow of their own gold is their glow.
-  // The band of light in the label's words: its picture is 2000 px wide with the band in the middle, and at rest
-  // the band stands 40 px before the words (fx.css, which sets the same numbers).
-  var WORDS_LIT_MID = 1000;
-  var WORDS_LIT_PARK = -40;
   var COMET_MS = 1500;
-  // The point is back at the star this far through the run; the tail follows it in over the rest.
+
   var COMET_HOME = 0.86;
-  // The strokes' lengths in px, the longest first; the last is the point itself.
-  var COMET_TAIL = [200, 150, 110, 78, 52, 32, 16, 6, 0.5];
+
+  var COMET_TAIL = 200;
+  var COMET_LIT = 0.94;
+
+  var COMET_STROKES = 96;
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
-  // The layer stands before the label in the tile, so the label covers it: the light leaves it and returns to it.
   function cometLayer(tile) {
     if (!document.createElementNS) {
       return null;
@@ -1365,49 +1299,55 @@ window.PremiumFx = window.PremiumFx || (function() {
     var layer = document.createElementNS(SVG_NS, 'svg');
     layer.setAttribute('class', 'fx-comet');
     layer.setAttribute('aria-hidden', 'true');
-    for (var i = 0; i < COMET_TAIL.length; i++) {
+
+    for (var i = 0; i <= COMET_STROKES; i++) {
       layer.appendChild(document.createElementNS(SVG_NS, 'path'));
     }
     tile.insertBefore(layer, tile.querySelector('.plan-tab'));
     return layer;
   }
 
-  // One light goes once round the tile's ring, clockwise, out of the label's star and back into it, while the star
-  // flares. `box` is the tile's rect; the line it follows lies 1 px inside the tile's edge, on the ring. Each stroke
-  // grows out of the star until it has its length, runs with the point, and is drawn in behind it at the end.
   function runComet(box, delay) {
     var spark = path.spark;
     var layer = path.comet;
     var strokes = layer ? layer.childNodes : [];
+    var back = getComputedStyle(path.tile).direction === 'rtl';
     if (strokes.length && typeof strokes[0].getTotalLength === 'function') {
       var w = box.width;
       var h = box.height;
       var r = parseFloat(getComputedStyle(path.tile).borderTopLeftRadius) || 16;
       var x0 = spark ? spark.getBoundingClientRect().left + spark.offsetWidth / 2 - box.left : r;
       var a = r - 1;
-      var arc = ' A' + a + ' ' + a + ' 0 0 1 ';
-      var line = 'M' + x0 + ' 1 H' + (w - r) + arc + (w - 1) + ' ' + r + ' V' + (h - r) + arc + (w - r) + ' ' + (h - 1) +
-        ' H' + r + arc + '1 ' + (h - r) + ' V' + r + arc + r + ' 1 H' + x0;
+      var arc = ' A' + a + ' ' + a + ' 0 0 ' + (back ? 1 : 0) + ' ';
+
+      var near = back ? w : 0;
+      var far = w - near;
+      var turn = back ? -1 : 1;
+      var line = 'M' + x0 + ' 1 H' + (near + turn * r) + arc + (near + turn) + ' ' + r + ' V' + (h - r) + arc + (near + turn * r) + ' ' + (h - 1) +
+        ' H' + (far - turn * r) + arc + (far - turn) + ' ' + (h - r) + ' V' + r + arc + (far - turn * r) + ' 1 H' + x0;
       strokes[0].setAttribute('d', line);
       var lap = strokes[0].getTotalLength();
-      var gap = lap * 2;
-      for (var i = 0; i < strokes.length && lap > 0; i++) {
-        var tail = Math.min(COMET_TAIL[i], lap / 3);
-        strokes[i].setAttribute('d', line);
-        lit(strokes[i].animate(
-          [
-            {strokeDasharray: '0 ' + gap, strokeDashoffset: 0},
-            {strokeDasharray: tail + ' ' + gap, strokeDashoffset: 0, offset: (COMET_HOME * tail) / lap},
-            {strokeDasharray: tail + ' ' + gap, strokeDashoffset: tail - lap, offset: COMET_HOME},
-            {strokeDasharray: '0 ' + gap, strokeDashoffset: -lap}
-          ],
+      if (lap > 0) {
+        var count = strokes.length - 1;
+        var tail = Math.min(COMET_TAIL, lap / 3);
+        var gap = lap * 2;
+
+        for (var i = 0; i < count; i++) {
+          strokes[i].setAttribute('d', line);
+          strokes[i].style.strokeDasharray = tail * Math.sqrt(1 - Math.sqrt((i + 0.5) / count)) + ' ' + gap;
+          strokes[i].style.strokeOpacity = COMET_LIT / (count - COMET_LIT * i);
+        }
+        strokes[count].setAttribute('d', line);
+        strokes[count].style.strokeDasharray = '0.5 ' + gap;
+        lit(layer.animate(
+          [{strokeDashoffset: -lap}, {strokeDashoffset: 0, offset: COMET_HOME}, {strokeDashoffset: tail}],
           {delay: delay, duration: COMET_MS, easing: EASE_IN_OUT}
         ));
+        lit(layer.animate(
+          [{opacity: 0}, {opacity: 1, offset: 0.05}, {opacity: 1, offset: 0.93}, {opacity: 0}],
+          {delay: delay, duration: COMET_MS}
+        ));
       }
-      lit(layer.animate(
-        [{opacity: 0}, {opacity: 1, offset: 0.05}, {opacity: 1, offset: 0.93}, {opacity: 0}],
-        {delay: delay, duration: COMET_MS}
-      ));
     }
     if (spark) {
       var ink = getComputedStyle(spark).backgroundColor;
@@ -1416,36 +1356,28 @@ window.PremiumFx = window.PremiumFx || (function() {
         {delay: delay, duration: 520, easing: 'ease-out'}
       ));
     }
-    // The label's words catch the light after its star: a band of light in their ink (fx.css, the words' picture)
-    // goes through them under the light's point, on the point's own clock and easing. The point is `lap / COMET_HOME`
-    // px on at the run's end, counted along the ring, and passes words that start after the star on its way out and
-    // words before it on its way home; the band keeps to the words' own length and waits beside them otherwise,
-    // so their picture always covers them.
-    if (spark && lap > 0) {
-      var from = spark.getBoundingClientRect().left + spark.offsetWidth / 2;
-      var words = path.tile.querySelectorAll('.plan-tab > .plan-tab-label, .plan-tab > .badge');
-      for (var k = 0; k < words.length; k++) {
-        var at = words[k].getBoundingClientRect();
-        var base = from - at.left - (at.left < from ? lap : 0);
-        var start = Math.max(WORDS_LIT_PARK, base);
-        var end = at.width - WORDS_LIT_PARK;
-        var one = (start - WORDS_LIT_MID) + 'px';
-        var two = (end - WORDS_LIT_MID) + 'px';
-        lit(words[k].animate([
-          {backgroundPositionX: one, offset: 0},
-          {backgroundPositionX: one, offset: clamp((start - base) * COMET_HOME / lap, 0, 1)},
-          {backgroundPositionX: two, offset: clamp((end - base) * COMET_HOME / lap, 0, 1)},
-          {backgroundPositionX: two, offset: 1}
-        ], {delay: delay, duration: COMET_MS, easing: EASE_IN_OUT}));
+
+    var glint = path.glint;
+    if (glint && spark && lap > 0) {
+      var tab = glint.parentNode.getBoundingClientRect();
+      var half = glint.firstChild.offsetWidth / 2;
+      var star = x0 + box.left - tab.left;
+      if (back) {
+        star = tab.width - star;
       }
+      var way = star < tab.width / 2 ? 0 : lap;
+      var before = 'translateX(' + (back ? tab.width : -2 * half) + 'px)';
+      var after = 'translateX(' + (back ? -2 * half : tab.width) + 'px)';
+      lit(glint.animate([{opacity: 1}, {opacity: 1}], {delay: delay, duration: COMET_MS}));
+      lit(glint.firstChild.animate([
+        {transform: before, offset: 0},
+        {transform: before, offset: clamp((way - half - star) * COMET_HOME / lap, 0, 1)},
+        {transform: after, offset: clamp((way + tab.width + half - star) * COMET_HOME / lap, 0, 1)},
+        {transform: after, offset: 1}
+      ], {delay: delay, duration: COMET_MS, easing: EASE_IN_OUT}));
     }
   }
 
-  // One run, `delay` ms from now. The light goes round the recommended plan's tile only while that plan is the chosen
-  // one (round a recommended pack always), and the tile is whole on screen above the pay bar: round a tile that is not chosen it would point at a
-  // choice the user has left. With `onward` the pay button answers on the same clock, whatever is chosen: its band
-  // from outside one end of the capsule to outside the other, the way the page reads, unless the button is inactive
-  // or busy. A call made while a run is on its way is dropped.
   function charge(delay, onward) {
     if (!path || !pathOpen() || charging()) {
       return;
@@ -1465,22 +1397,18 @@ window.PremiumFx = window.PremiumFx || (function() {
       var back = getComputedStyle(path.button).direction === 'rtl';
       var enter = 'translateX(' + ((back ? width + half : -half) - half) + 'px)';
       var leave = 'translateX(' + ((back ? -half : width + half) - half) + 'px)';
-      // The band crosses the button on the light's own clock: the same run, the same easing over the whole of it,
-      // and across at the moment the light's point is home, so the two are at the same share of their ways at
-      // every moment. Outside the run the band's layer is at rest, out of sight.
+
       path.live.push(
         path.band.animate([{opacity: 1}, {opacity: 1}], {delay: delay, duration: COMET_MS}),
         path.band.firstChild.animate(
           [{transform: enter}, {transform: leave, offset: COMET_HOME}, {transform: leave}],
-          {delay: delay, duration: COMET_MS, easing: EASE_IN_OUT}
+          {delay: delay, duration: COMET_MS, easing: 'linear'}
         )
       );
     }
     armPath();
   }
 
-  // A beat of the path. It is passed over while something is pressed, a line is rolling or a plan has just been
-  // chosen.
   function beat() {
     armPath();
     if (document.querySelector('.is-pressed') || rolls.length || performance.now() - path.changed < PATH_CLEAR_MS) {
@@ -1489,7 +1417,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     charge(0, true);
   }
 
-  // The path's clock starts over: after every charge, and when the page may move again.
   function armPath() {
     clearTimeout(path.timer);
     path.timer = pathOpen() ? setTimeout(beat, PATH_MS) : 0;
@@ -1505,13 +1432,11 @@ window.PremiumFx = window.PremiumFx || (function() {
     armPath();
   }
 
-  // Every screen with a pay button in its bar has the band; a screen whose plans have a recommended one has the
-  // light on that plan's tile too. A recommended pack of Stars is a button, not a choice: its light runs on every
-  // beat.
   function mountPath(root) {
     var plan = root.querySelector('.cell--plan.plan-emphasis--strong');
     var tile = plan || root.querySelector('.pack-tile.plan-emphasis--strong:not([hidden])');
     var button = root.querySelector('.cta-bar .cta-button:not(.cta-button--glass)');
+    var tab = tile ? tile.querySelector('.plan-tab') : null;
     var host = tile || button;
     if (!host || typeof host.animate !== 'function') {
       return;
@@ -1522,6 +1447,8 @@ window.PremiumFx = window.PremiumFx || (function() {
       bar: root.querySelector('.cta-bar'),
       spark: tile ? tile.querySelector('.plan-tab-spark') : null,
       comet: tile ? cometLayer(tile) : null,
+      glint: tab ? pathLayer(tab, 'fx-band') : null,
+      liquid: button && button.classList.contains('cta-button--premium') ? pathLayer(button, 'fx-liquid', 3) : null,
       band: button ? pathLayer(button, 'fx-band') : null,
       always: !plan,
       live: [],
@@ -1529,6 +1456,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       timer: 0,
       changed: 0
     };
+
     if (plan) {
       document.addEventListener('change', onPathChange);
     }
@@ -1542,7 +1470,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     clearTimeout(path.timer);
     endCharge();
     document.removeEventListener('change', onPathChange);
-    var layers = [path.comet, path.band];
+    var layers = [path.comet, path.glint, path.liquid, path.band];
     for (var i = 0; i < layers.length; i++) {
       if (layers[i] && layers[i].parentNode) {
         layers[i].parentNode.removeChild(layers[i]);
@@ -1551,31 +1479,14 @@ window.PremiumFx = window.PremiumFx || (function() {
     path = null;
   }
 
-  // ===== Was and now (fx.css fx-in-roll): on a plan tile with a struck price the rate comes in showing that price and
-  // rolls down to its own. The sheet keeps the clock: it starts the rate's fade when the rate's turn comes, and the
-  // script, hearing that start, sets the drum, which waits for the sheet's --fx-drop and rolls then, on every tile
-  // at the same moment. A tap on the plans ends it all at once, so a plan is always chosen among final values =====
-
-  // The rate stands on the struck figure at least this long, fading in as the sheet fades it, before its strip moves.
-  var WAS_HOLD_MS = 80;
+  var WAS_HOLD_MS = 300;
   var WAS_ROLL_MS = 520;
-  // At the drop the figure the rate first showed is struck where it stands, in WAS_STRIKE_MS; WAS_MOVE_AFTER_MS
-  // after the drop it sets off for the struck price's place and is there WAS_MOVE_MS later. The drum starts at
-  // the drop too: it eases in, so the rate's own figure shows from below just as the struck one clears its
-  // place. The sheet shows the struck price itself over the last WAS_SWAP_MS of the way (fx.css .plan-was,
-  // which counts the same numbers) and the figure that came then goes.
-  var WAS_STRIKE_MS = 200;
+
+  var WAS_STRIKE_MS = 300;
   var WAS_MOVE_AFTER_MS = 120;
   var WAS_MOVE_MS = 380;
   var WAS_SWAP_MS = 60;
 
-  // The figure a rate first shows, as a thing of its own that can leave the rate's place: a copy of the rate laid
-  // over it, with the struck price's bar across it. At the drop the bar is drawn, then the copy goes to the struck
-  // price's place while its type goes to that price's: size, weight, spacing, line and grey. It is set anew at
-  // every size on the way, not scaled as a picture, so at the end it is the struck price to the letter and the
-  // sheet's own can take its place unseen; a scaled copy of the larger face came out a pixel narrower, and the
-  // words were seen to shift. Null where the struck price has no place of its own on the rate's line, a row too
-  // narrow for both: the drum rolls the figure out then, as it did.
   function wasGhost(rate, was, hold) {
     var from = rate.getBoundingClientRect();
     var to = was.getBoundingClientRect();
@@ -1600,17 +1511,14 @@ window.PremiumFx = window.PremiumFx || (function() {
       return value === 'normal' ? '0px' : value;
     };
     var leave = hold + WAS_MOVE_AFTER_MS;
-    ghost.animate([{opacity: 0}, {opacity: 1}], WAS_HOLD_MS);
-    // The bar lies as the struck price's own does, tilted about its middle, and is drawn from its start end: it is
-    // moved half its length back, scaled, and moved on again, along its own tilt.
+
     var back = mine.direction === 'rtl' ? '50%' : '-50%';
     var on = mine.direction === 'rtl' ? '-50%' : '50%';
     bar.animate([
       {transform: 'rotate(-8deg) translateX(' + back + ') scaleX(0) translateX(' + on + ')'},
       {transform: 'rotate(-8deg) translateX(' + back + ') scaleX(1) translateX(' + on + ')'}
-    ], {delay: hold, duration: WAS_STRIKE_MS, easing: 'cubic-bezier(0.25, 1, 0.5, 1)', fill: 'backwards'});
-    // The copy's box is its words', set from its start corner: at the end it is as wide as the struck price's
-    // words and as tall as its line, and its middle is moved onto that price's middle.
+    ], {delay: hold, duration: WAS_STRIKE_MS, easing: EASE_IN_OUT, fill: 'backwards'});
+
     var endX = to.left + to.width / 2 - from.left - words.getBoundingClientRect().width / 2;
     var endY = to.top + to.height / 2 - from.top - to.height / 2;
     ghost.animate([
@@ -1629,15 +1537,12 @@ window.PremiumFx = window.PremiumFx || (function() {
       }
     };
     ghost.animate([{opacity: 1}, {opacity: 0}], {delay: leave + WAS_MOVE_MS, duration: WAS_SWAP_MS, fill: 'forwards'}).onfinish = gone;
-    // Frames may never come; the copy must not be left standing.
+
     setTimeout(gone, leave + WAS_MOVE_MS + WAS_SWAP_MS + 200);
     return ghost;
   }
   var planGroups = [];
 
-  // How long a rate whose fade has just begun waits before it rolls: what is left until --fx-drop, which the sheet
-  // sets in ms on the clock the fade runs on. Read off the fade's own clock and not the time of the call, so tiles
-  // whose fades began apart, and were heard a frame late, still roll as one.
   function dropHold(rate) {
     var drop = parseFloat(getComputedStyle(rate).getPropertyValue('--fx-drop'));
     var runs = drop && typeof rate.getAnimations === 'function' ? rate.getAnimations() : [];
@@ -1649,8 +1554,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     return WAS_HOLD_MS;
   }
 
-  // The figure a rate starts from on its way down to `nowText`: the struck price. It rolls from that to its own in one
-  // step: figures between the two pass too fast to read and show only as cut halves.
   function figuresBetween(wasText, nowText) {
     return wasText === nowText ? [] : [wasText];
   }
@@ -1661,14 +1564,11 @@ window.PremiumFx = window.PremiumFx || (function() {
     };
   }
 
-  // The rate's turn has come. One strip is built of all its figures in this task, so it rolls through them in one
-  // run and stops on the rate's own. The recommended tile's charge is set to follow the landing.
   function wasNow(rate) {
     var was = rate.parentNode.querySelector('.plan-was');
     var now = rate.textContent;
     var figures = was ? figuresBetween(was.textContent, now) : [];
-    // A figure wider than the rate would reach over the struck price beside it. Such a one between the two is left
-    // out; when the struck figure itself is one, nothing rolls and the sheet's fade brings the rate in.
+
     var room = rate.getBoundingClientRect().width + 0.5;
     var strip = [];
     for (var i = 0; i < figures.length; i++) {
@@ -1684,18 +1584,21 @@ window.PremiumFx = window.PremiumFx || (function() {
     var landed = hold;
     if (strip.length) {
       rate.textContent = strip[0];
-      // The figure the rate shows first leaves sideways as the struck price (wasGhost), and the drum only brings
-      // the rate's own figure in: the line it would roll out is kept out of sight. With no ghost the drum rolls
-      // that line out, and it fades in first, new to the eye.
+
       var ghost = wasGhost(rate, was, hold);
       for (i = 1; i <= strip.length; i++) {
         landed = roll(rate, writes(rate, i < strip.length ? strip[i] : now), {delay: hold, duration: WAS_ROLL_MS});
       }
+
+      var runs = rate.parentNode.classList.contains('fx-rolling') && typeof rate.getAnimations === 'function' ? rate.getAnimations() : [];
+      for (var r = 0; r < runs.length; r++) {
+        if (runs[r].animationName === 'fx-in-roll') {
+          runs[r].cancel();
+        }
+      }
       var first = rate.parentNode.querySelector('.fx-drum-copy:not(.fx-was-ghost)');
       if (first && ghost) {
         first.style.visibility = 'hidden';
-      } else if (first) {
-        first.animate([{opacity: 0}, {opacity: 1}], WAS_HOLD_MS);
       }
     }
     if (path && path.tile && path.tile.contains(rate)) {
@@ -1708,14 +1611,11 @@ window.PremiumFx = window.PremiumFx || (function() {
     if (event.type === 'animationstart' && event.animationName === 'fx-in-roll') {
       wasNow(el);
     } else if (event.type === 'animationend' && event.animationName === 'fx-in-slide' && path && path.tile && el === path.tile && getComputedStyle(path.tile.querySelector('.plan-rate')).animationName.indexOf('fx-in-roll') < 0) {
-      // The sheet gives the recommended tile's rate no was and now: the tile has arrived with its rate in place, and
-      // the charge follows that.
+
       charge(0, false);
     }
   }
 
-  // A tap on the plans: every rate stops on its own figure and each part still to come is there, at once. A colour
-  // still to settle is not cut to its end, which would be a jump: it starts settling now.
   function endWasNow(event) {
     var group = event.currentTarget;
     var ghosts = group.querySelectorAll('.fx-was-ghost');
@@ -1735,20 +1635,15 @@ window.PremiumFx = window.PremiumFx || (function() {
         continue;
       }
       if (!el.matches('.plan-was, .plan-rate, .plan-unit')) {
-        // What waits for the drop, a pill or the parts of a choice, is there at once too; a part already on its way
-        // runs on.
-        if (el.matches('.plan-tab, .plan-fill, .cell-check, .cell-check .icon') && running[i].currentTime < running[i].effect.getTiming().delay) {
+
+        if (el.matches('.plan-tab, .plan-fill, .fx-ring, .cell-check, .cell-check .icon') && running[i].currentTime < running[i].effect.getTiming().delay) {
           running[i].cancel();
         }
         continue;
       }
-      if (name !== 'fx-in-tint') {
-        running[i].cancel();
-      } else if (running[i].currentTime < running[i].effect.getTiming().delay) {
-        running[i].currentTime = running[i].effect.getTiming().delay;
-      }
+      running[i].cancel();
     }
-    // A charge that waits for a landing has none to follow.
+
     if (path && path.live.length && path.live[0].currentTime < path.live[0].effect.getTiming().delay) {
       endCharge();
     }
@@ -1764,38 +1659,24 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // ===== The wall of features, in a home page's open tile (premiumbot.css .section--perks.is-open): the three rows
-  // of feature icons, going round. Each row becomes a strip of its own that holds its tiles twice over, so it can run on with no
-  // end: the script moves a strip by a transform and takes it back by one round of its tiles whenever it has gone
-  // that far, which shows nothing. The rows drift at paces of their own, the lowest the fastest, which reads as
-  // depth. A finger moves them sideways, each by its own share of the finger's way, and a let-go leaves them
-  // running the way they were thrown until that dies away into the drift. Tiles under a finger, or under a cursor,
-  // grow, the nearest the most, and none so far as to touch its neighbour. A tap on a tile names its feature in a
-  // cloud over it (cloudSay), and the rows hold still while the cloud is up: a touch anywhere puts the cloud away,
-  // the same tile tapped again leaves it away, and it goes by itself after CLOUD_MS. Nothing done on the icons
-  // presses the tile or opens its link, which the line over them does. With motion reduced the rows stand until a
-  // finger moves them =====
-
   var unlocked = null;
-  // A row's drift in px a second, the top row first, and its share of a finger's way.
+
   var ROW_DRIFT = [-10, -16, -22];
   var ROW_GAIN = [0.85, 1, 1.15];
-  // A row's speed goes over to where it is headed in ROW_EASE_S.
+
   var ROW_EASE_S = 0.7;
   var ROW_TAP_PX = 8;
-  // The tile under the pointer grows by LENS_UP, one LENS_PX away not at all. With 16 px between tiles a quarter
-  // more of a 64 px tile is 8 px a side, and its neighbour grows by less than a third of that.
+
   var LENS_PX = 120;
   var LENS_UP = 0.25;
   var LENS_EASE_S = 0.12;
   var CLOUD_MS = 5000;
   var CLOUD_OUT_MS = 160;
-  // The cloud's tip is 7 px tall and ends 2 px short of the tile; it keeps CLOUD_TIP from the cloud's corners, and
-  // the cloud CLOUD_EDGE from the section's sides, which are the screen's.
+
   var CLOUD_GAP = 9;
   var CLOUD_TIP = 18;
   var CLOUD_EDGE = 8;
-  // The narrowest a cloud is tried at: room for its tip clear of both corners.
+
   var CLOUD_LEAST = 64;
 
   function cloudHush() {
@@ -1813,9 +1694,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     }, CLOUD_OUT_MS);
   }
 
-  // The cloud over a tapped tile: the feature's name and its line, which the tile carries (data-perk-title,
-  // data-perk-text). It stands over the tile, its tip on the tile's middle, and inside the section's width, clear
-  // of its sides; where the section has no room over the tile it stands under it.
   function cloudSay(tile, place, under) {
     var section = unlocked.host || unlocked.strip.closest('.section');
     var name = tile.getAttribute('data-perk-title');
@@ -1836,14 +1714,11 @@ window.PremiumFx = window.PremiumFx || (function() {
       cloud.appendChild(line);
     }
     section.appendChild(cloud);
-    // The cloud is as wide as its words need, whatever the language: the narrowest it can be without taking one more
-    // line than it does at its widest. Left to the sheets it stands at its widest with the words evened out inside
-    // it, and air at both sides of them.
-    // Its widest is taken whole pixels up: a width cut down to a whole pixel would break a line that just fitted.
+
     var tall = cloud.offsetHeight;
     var wide = Math.ceil(parseFloat(getComputedStyle(cloud).width) || cloud.offsetWidth);
     var narrow = Math.min(wide, CLOUD_LEAST);
-    // A word that cannot break takes no new line when it has no room: it runs out of its line's box instead.
+
     var spills = function() {
       for (var c = 0; c < cloud.children.length; c++) {
         if (cloud.children[c].scrollWidth > cloud.children[c].clientWidth) {
@@ -1863,16 +1738,13 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
     cloud.style.width = wide + 'px';
     var box = section.getBoundingClientRect();
-    // `place` is where the tile will stand, where that is not where it stands now (a tile the rings bring forward).
+
     var at = place || tile.getBoundingClientRect();
     var width = cloud.offsetWidth;
     var middle = Math.max(CLOUD_TIP, Math.min(box.width - CLOUD_TIP, at.left + at.width / 2 - box.left));
     var left = Math.max(CLOUD_EDGE, Math.min(box.width - width - CLOUD_EDGE, middle - width / 2));
     var top = at.top - box.top - cloud.offsetHeight - CLOUD_GAP;
-    // Among the rings the cloud keeps inside their layer, which is the screen. Over a home page's tile it may stand
-    // over what lies above the tile, down to the screen's top. `under` asks for the cloud under the tile where
-    // there is room for it there, down to `under` px from the box's top: the rings ask so for a tile that stands
-    // under the star and the words, whose cloud would lie over them.
+
     var room = unlocked.host ? top : at.top - cloud.offsetHeight - CLOUD_GAP - CLOUD_EDGE;
     var below = at.bottom - box.top + CLOUD_GAP;
     if (room < 0 || (under && below + cloud.offsetHeight + CLOUD_EDGE <= under)) {
@@ -1882,13 +1754,12 @@ window.PremiumFx = window.PremiumFx || (function() {
     cloud.style.left = left.toFixed(1) + 'px';
     cloud.style.top = top.toFixed(1) + 'px';
     cloud.style.setProperty('--tip', Math.max(CLOUD_TIP, Math.min(width - CLOUD_TIP, middle - left)).toFixed(1) + 'px');
-    // The closed look is laid out first, so the opening is a change the sheets can run.
+
     void cloud.offsetWidth;
     cloud.classList.add('is-open');
     unlocked.said = {tile: tile, cloud: cloud, timer: setTimeout(cloudHush, CLOUD_MS)};
   }
 
-  // A tile's size and step as laid out, and with them each row's round. A row keeps its place in its round.
   function unlockedMeasure() {
     var u = unlocked;
     var size = u.rows[0].own[0].offsetWidth;
@@ -1908,7 +1779,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // Each tile's size by how near the pointer is. A pass with the lens gone puts every tile back.
   function unlockedLens() {
     var u = unlocked;
     var lens = u.lens;
@@ -1950,7 +1820,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         row.v += ((stand ? 0 : row.drift) - row.v) * ease;
         row.x += row.v * dt;
       }
-      // One round back or on is the same picture.
+
       row.x %= row.round;
       if (row.x > 0) {
         row.x -= row.round;
@@ -1976,7 +1846,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     if (!u) {
       return;
     }
-    // A wall that is closing stands still (perksClose).
+
     var on = appActive && document.visibilityState !== 'hidden' && !u.frozen;
     if (on && !u.raf) {
       u.last = 0;
@@ -1987,16 +1857,11 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // The wall stands on a home page while its tile of features is open (perksSet). On the paid result the tiles go
-  // round the star instead (orbitMount), and the wall is not built. `order` is the tiles in the order the
-  // rows take them, where that is not the page's.
   function mountUnlocked(root, order) {
     if (typeof requestAnimationFrame !== 'function') {
       return;
     }
-    // On the result of a Premium purchase the tiles go round the star (orbitMount below). A gift's result and a
-    // giveaway's keep their own layout: the features there are someone else's, and rings of them round a sticker
-    // read as an ornament.
+
     var screen = order ? null : root.querySelector('.result-screen');
     var held = screen ? screen.querySelector('.section--unlocked .perk-strip') : null;
     if (held && orbitMount(screen, held, [].slice.call(held.querySelectorAll('.icon-tile')))) {
@@ -2014,12 +1879,11 @@ window.PremiumFx = window.PremiumFx || (function() {
     var size = tiles[0].offsetWidth;
     var step = size + (parseFloat(getComputedStyle(strip).columnGap) || 0);
     var width = strip.clientWidth;
-    // A strip that is not laid out, with no size to its tiles or to itself, makes no wall: it stays as the sheets
-    // set it.
+
     if (!step || !width) {
       return;
     }
-    // As many rounds of a row as cover the window wherever the row stands in its round.
+
     var rounds = Math.min(Math.ceil(width / (each * step)) + 1, 12);
     var rows = [];
     for (var r = 0; r * each < tiles.length; r++) {
@@ -2040,7 +1904,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       }
       rows.push({
         el: el, own: own, tiles: all, by: by, round: 0, v: 0, shown: null,
-        // Where the sheets alone stand the row: on the window's middle, the second row half a step in.
+
         x: (width - own.length * step) / 2 + (r === 1 ? step / 2 : 0),
         drift: ROW_DRIFT[r % ROW_DRIFT.length], gain: ROW_GAIN[r % ROW_GAIN.length]
       });
@@ -2052,8 +1916,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     };
     var u = unlocked;
     unlockedMeasure();
-    // Any touch puts the cloud away. One on an icon also lifts the press the page script has just put on the tile
-    // the icons lie in: it comes after that script's own handler, whichever was bound first.
+
     u.touch = function(event) {
       u.was = u.said ? u.said.tile : null;
       cloudHush();
@@ -2064,7 +1927,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         }
       }
     };
-    // A finger stops the wall where it is.
+
     u.down = function(event) {
       if (u.held || event.button) {
         return;
@@ -2083,7 +1946,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       u.lens.y = event.clientY;
       var held = u.held;
       if (!held) {
-        // A cursor over the wall is a lens without a press.
+
         u.lens.on = event.pointerType === 'mouse';
         return;
       }
@@ -2096,7 +1959,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       for (var r = 0; r < u.rows.length; r++) {
         var row = u.rows[r];
         row.x += dx * row.gain;
-        // The speed of the throw: the last moves, smoothed.
+
         row.v = row.v * 0.5 + (dx * row.gain / dt) * 0.5;
       }
       held.x = event.clientX;
@@ -2115,7 +1978,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         u.lens.on = false;
       }
     };
-    // A tap on the tile whose cloud this touch has just put away leaves it away; a drag names nothing.
+
     u.click = function(event) {
       if (!strip.contains(event.target)) {
         return;
@@ -2167,8 +2030,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     u.strip.removeEventListener('pointercancel', u.up);
     u.strip.removeEventListener('pointerleave', u.up);
     u.link.removeEventListener('click', u.click, true);
-    // The tiles go back to the strip row after row, a row from its tile `lead` on where one is set (perksClose),
-    // and the copies go with their rows.
+
     for (var r = 0; r < u.rows.length; r++) {
       var row = u.rows[r];
       for (var i = 0; i < row.own.length; i++) {
@@ -2184,69 +2046,56 @@ window.PremiumFx = window.PremiumFx || (function() {
     unlocked = null;
   }
 
-  // ===== The paid result's hero (premiumbot.css .orbit). The star and its words stand in the screen's middle and
-  // every feature's tile goes round them on three rings: the inner ring's tiles are the smallest, the dimmest and
-  // the slowest, the outer ring's the largest and the fastest, which reads as depth and keeps the middle calm. A
-  // ring is the outline of the star and the words pushed out by a set distance, so its tiles pass as near over
-  // the star as under the words and never come over either; where the screen is narrower than a ring, its tiles
-  // pass out at one side and come back at the other. A
-  // ring takes every third tile of the page's order, so each carries the whole of the tiles' colours round it, and
-  // a nearer ring lies over a farther one: where two tiles pass, the nearer covers the edge of the farther. The
-  // tiles come out of the star, each ring unwinding as it opens. A finger turns the rings, each by its own share,
-  // and a let-go leaves them turning the way they were thrown until that dies away into the drift. A tap names a
-  // feature in the cloud, and the rings stand while it is up. One tile at a time catches the light, where it
-  // stands: no tile changes size by itself. With motion reduced the rings stand until a finger turns them =====
-
   var ORBIT_SIZE = [44, 60, 84];
-  // How far a ring stands shows in its tiles' faces, not in their signs: a farther tile's colour goes ORBIT_LIT of
-  // the way from the page's colour to its own, and its sign keeps ORBIT_INK of its white, so a sign reads better on
-  // a far tile than on a near one. A tile dimmed whole, sign and all, had a sign at 2.4 to 1 on its face.
+
   var ORBIT_LIT = [0.6, 0.82, 1];
   var ORBIT_INK = [0.86, 0.94, 1];
-  // A ring's pace along its round in px a second, and its share of a finger's turn.
+
   var ORBIT_PACE = [5.5, 13.5, 26];
   var ORBIT_GAIN = [0.8, 1, 1.2];
-  // The first ring's tiles keep ORBIT_CLEAR from the outline of the mark and the words; each next ring stands
-  // ORBIT_STEP further out, centre to centre, the last by a little less than its tiles and the ring's before it
-  // need, so the two rings' tiles overlap where they pass. A round is kept as ORBIT_PATH_STEPS points.
+
   var ORBIT_CLEAR = 18;
   var ORBIT_STEP = [58, 64];
   var ORBIT_PATH_STEPS = 360;
-  // The first ring starts ORBIT_BORN_MS into the page and each next one ORBIT_NEXT_MS later; a ring takes
-  // ORBIT_OUT_MS to open from ORBIT_FROM of its size, wound back by ORBIT_WIND of its round at first.
+
   var ORBIT_BORN_MS = 320;
   var ORBIT_NEXT_MS = 90;
   var ORBIT_OUT_MS = 900;
   var ORBIT_FROM = 0.3;
   var ORBIT_WIND = 0.2;
-  // A tile catches the light every ORBIT_LIT_MS, for ORBIT_GLINT_MS.
+
   var ORBIT_LIT_MS = 1800;
   var ORBIT_GLINT_MS = 1400;
-  // The fastest a throw leaves a ring, in px a second.
+
   var ORBIT_THROW = 900;
-  // A tile whose cloud is up changes places in depth with the tiles round it, as lifts pass one another: it comes
-  // forward of every ring, to ORBIT_LIFT px by its ring, takes its own colour and lies over every other tile, with
-  // the cloud over it, while each tile that stood over it or beside it, within ORBIT_SINK_NEAR px of where it now
-  // stands, goes back: down to ORBIT_SINK of its size and ORBIT_SINK_LIT of its colour. All go back to their own
-  // depth when the cloud is put away. A far tile's cloud used to stand under the nearer tiles that passed over it.
-  // The tile grows no further than the room its ring keeps from the star and the words. ORBIT_LIFT_S is the time
-  // the change takes, eased.
+
   var ORBIT_LIFT = [66, 76, 88];
   var ORBIT_LIFT_S = 0.09;
   var ORBIT_SINK = 0.7;
   var ORBIT_SINK_LIT = 0.6;
   var ORBIT_SINK_NEAR = 10;
-  // The rings shift against where the eye is, each by its depth, as things at different distances do: ORBIT_DEPTH
-  // px a ring when the eye is at the screen's edge. The eye follows a cursor; with none it wanders by itself, a
-  // round every ORBIT_SWAY_S seconds across and down, and takes ORBIT_EYE_S to get where it is going.
+
   var ORBIT_DEPTH = [4, 10, 20];
   var ORBIT_SWAY_S = [17, 23];
   var ORBIT_EYE_S = 0.35;
-  // The tiles fade out over ORBIT_FADE px before a docked bar's top, which is looked for every ORBIT_BAR_MS.
+
   var ORBIT_FADE = 28;
   var ORBIT_BAR_MS = 500;
 
-  // Where an element is laid out on the page, with no entrance's transform in it.
+  var ORBIT_BEND = 60;
+  var ORBIT_BEND_SMALL = 14;
+  var ORBIT_BEND_GONE = 0.75;
+
+  var ORBIT_FLOAT = 0.25;
+  var ORBIT_FLOAT_S = [9, 20];
+  var ORBIT_EYE_FREE = 0.6;
+
+  var ORBIT_TILT = true;
+  var ORBIT_TILT_MS = 40;
+  var ORBIT_TILT_G = 0.2;
+  var ORBIT_TILT_REST_S = 4;
+  var ORBIT_TILT_EASE_S = 0.08;
+
   function orbitPlace(el) {
     var x = 0;
     var y = 0;
@@ -2257,7 +2106,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     return {x: x, y: y};
   }
 
-  // The layer covers the screen, and the rings are set round the star and the words as they are laid out now.
   function orbitMeasure() {
     var u = unlocked;
     var at = orbitPlace(u.screen);
@@ -2275,7 +2123,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         continue;
       }
       var place = orbitPlace(el);
-      // A block of words is as wide as its row; the words themselves are what a tile must keep clear of.
+
       range.selectNodeContents(el);
       var words = range.getBoundingClientRect().width;
       parts.push({
@@ -2286,12 +2134,12 @@ window.PremiumFx = window.PremiumFx || (function() {
     if (!parts.length) {
       return;
     }
-    // The outline the rings keep to is the hull of every part's corners, and a ring is that outline pushed out by a
-    // set distance: its tiles pass as near over the mark as beside the words and under them. A circle round the
-    // lot, which this was, stood three times as far from the foot of a wide title as from the top of the star.
+
     var corners = [];
     var top = Infinity;
     var bottom = -Infinity;
+    var left = Infinity;
+    var right = -Infinity;
     for (i = 0; i < parts.length; i++) {
       corners.push(
         [parts[i].x - parts[i].half, parts[i].top], [parts[i].x + parts[i].half, parts[i].top],
@@ -2299,9 +2147,12 @@ window.PremiumFx = window.PremiumFx || (function() {
       );
       top = Math.min(top, parts[i].top);
       bottom = Math.max(bottom, parts[i].bottom);
+      left = Math.min(left, parts[i].x - parts[i].half);
+      right = Math.max(right, parts[i].x + parts[i].half);
     }
     u.cx = parts[0].x;
     u.cy = (top + bottom) / 2;
+    u.hull = {left: left, right: right, top: top, bottom: bottom};
     var out = ORBIT_CLEAR + ORBIT_SIZE[0] / 2;
     for (var j = 0; j < u.rings.length; j++) {
       orbitPath(u.rings[j], corners, out);
@@ -2311,12 +2162,44 @@ window.PremiumFx = window.PremiumFx || (function() {
     u.left = box.left;
     u.top = box.top;
     orbitEnd(u);
+    orbitBend(u);
   }
 
-  // A ring's round: the outline of `corners` pushed out by `out` px, as points with the length run up to each. For
-  // each way round, the point is the corner that lies farthest that way, moved `out` that way: round a corner
-  // the points make an arc, and where the farthest corner changes they step along a side. A ring keeps its place
-  // on its round when the round changes length.
+  function orbitBend(u) {
+    var room = [u.hull.left, u.w - u.hull.right, u.hull.top, u.end - u.hull.bottom];
+    var out = ORBIT_CLEAR + ORBIT_SIZE[0] / 2;
+    for (var j = 0; j < u.rings.length; j++) {
+      var ring = u.rings[j];
+      var half = ring.size / 2;
+      var band = ORBIT_BEND;
+      var n;
+      for (n = 0; n < room.length; n++) {
+
+        var near = room[n] - out;
+        var most = room[n] - ORBIT_CLEAR;
+        while (band >= 1 && near < band) {
+          var by = Math.exp(near / band - 1);
+          if (by * ring.size <= ORBIT_BEND_SMALL * ORBIT_BEND_GONE || by * (band + half) <= most) {
+            break;
+          }
+          band -= 1;
+        }
+      }
+      ring.bend = band >= 1 ? band : 0;
+
+      var sway = (ORBIT_EYE_FREE + ORBIT_FLOAT) * ORBIT_DEPTH[j];
+      var small = ORBIT_BEND_SMALL;
+      for (n = 0; ring.bend && n < room.length; n++) {
+        var turn = room[n] - out;
+        if (turn - sway < ring.bend && Math.exp((turn - sway) / ring.bend - 1) * ring.size < ORBIT_BEND_SMALL) {
+          small = Math.max(small, 1.1 * Math.exp(Math.min(turn + sway, ring.bend) / ring.bend - 1) * ring.size / ORBIT_BEND_GONE);
+        }
+      }
+      ring.small = Math.min(1, small / ring.size);
+      out += ORBIT_STEP[j] || ORBIT_STEP[ORBIT_STEP.length - 1];
+    }
+  }
+
   function orbitPath(ring, corners, out) {
     var xs = [];
     var ys = [];
@@ -2349,7 +2232,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     ring.length = run[ORBIT_PATH_STEPS];
   }
 
-  // The point `way` px along a ring's round, into `spot`.
   function orbitAt(ring, way, spot) {
     way %= ring.length;
     if (way < 0) {
@@ -2371,8 +2253,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     spot[1] = ring.ys[lo] + (ring.ys[hi] - ring.ys[lo]) * part;
   }
 
-  // Where the tiles end: at a docked bar's top, or the screen's end. The client's own button stands outside the
-  // page, and the bar the page ends with where there is none comes after the page.
   function orbitEnd(u) {
     var bar = u.screen.querySelector('.cta-bar');
     var end = bar && bar.offsetHeight ? Math.round(bar.getBoundingClientRect().top - u.top) : u.h;
@@ -2382,7 +2262,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // One tile that stands whole on the screen catches the light: it brightens where it stands and dims again.
   function orbitGlint(u) {
     for (var n = 0; n < u.tiles.length; n++) {
       u.turn = (u.turn + 11) % u.tiles.length;
@@ -2395,6 +2274,26 @@ window.PremiumFx = window.PremiumFx || (function() {
         ], {duration: ORBIT_GLINT_MS, easing: 'ease-in-out'});
         return;
       }
+    }
+  }
+
+  function orbitSoft(at) {
+    var past = Math.abs(at) - ORBIT_EYE_FREE;
+    var left = 1 - ORBIT_EYE_FREE;
+    return past <= 0 ? at : (at < 0 ? -1 : 1) * (ORBIT_EYE_FREE + left * Math.tanh(past / left));
+  }
+
+  function orbitTilt(u, on) {
+    var app = window.Telegram.WebApp;
+    u.lean.on = on;
+    u.lean.x = null;
+    u.lean.rest = null;
+    if (on) {
+      app.onEvent('deviceOrientationChanged', u.tilt);
+      app.DeviceOrientation.start({refresh_rate: ORBIT_TILT_MS});
+    } else {
+      app.offEvent('deviceOrientationChanged', u.tilt);
+      app.DeviceOrientation.stop();
     }
   }
 
@@ -2417,32 +2316,70 @@ window.PremiumFx = window.PremiumFx || (function() {
     var reach = LENS_PX * LENS_PX;
     if (now >= u.barAt) {
       u.barAt = now + ORBIT_BAR_MS;
+      var end = u.end;
       orbitEnd(u);
+      if (u.end !== end) {
+        orbitBend(u);
+      }
     }
-    // Where the eye is: a cursor's place, or its own slow round. It stays put while a cloud is up, whose tip points
-    // at a tile.
+
     var eye = u.eye;
+    var lean = u.lean;
+    if (lean.can && lean.on === still) {
+      orbitTilt(u, !still);
+    }
     if (!u.said) {
       var seconds = now / 1000;
-      var toX = eye.on ? eye.x : still ? 0 : 0.6 * Math.sin(seconds * 2 * Math.PI / ORBIT_SWAY_S[0]);
-      var toY = eye.on ? eye.y : still ? 0 : 0.6 * Math.sin(seconds * 2 * Math.PI / ORBIT_SWAY_S[1] + 1);
+      var toX = (eye.on ? eye.x : 0) + (still ? 0 : ORBIT_EYE_FREE * Math.sin(seconds * 2 * Math.PI / ORBIT_SWAY_S[0]));
+      var toY = (eye.on ? eye.y : 0) + (still ? 0 : ORBIT_EYE_FREE * Math.sin(seconds * 2 * Math.PI / ORBIT_SWAY_S[1] + 1));
       var follow = 1 - Math.exp(-dt / ORBIT_EYE_S);
       eye.px += (toX - eye.px) * follow;
       eye.py += (toY - eye.py) * follow;
+      if (lean.can) {
+        var leanX = 0;
+        var leanY = 0;
+        if (lean.on && lean.x !== null) {
+
+          if (!lean.rest || !dt) {
+            lean.rest = [lean.x, lean.y];
+          }
+          var settle = 1 - Math.exp(-dt / ORBIT_TILT_REST_S);
+          lean.rest[0] += (lean.x - lean.rest[0]) * settle;
+          lean.rest[1] += (lean.y - lean.rest[1]) * settle;
+          leanX = (lean.x - lean.rest[0]) / ORBIT_TILT_G;
+          leanY = (lean.y - lean.rest[1]) / ORBIT_TILT_G;
+        }
+        var quick = 1 - Math.exp(-dt / ORBIT_TILT_EASE_S);
+        lean.px += (leanX - lean.px) * quick;
+        lean.py += (leanY - lean.py) * quick;
+      }
     }
+
+    var eyeX = orbitSoft(eye.px - lean.px);
+    var eyeY = orbitSoft(eye.py + lean.py);
+
+    if (u.held || stand) {
+      u.flow = 0;
+    } else {
+      u.flow += (1 - u.flow) * ease;
+    }
+    u.clock += dt * u.flow;
     var open = true;
     var spot = [0, 0];
     var said = u.said ? u.said.tile : null;
     var rise = 1 - Math.exp(-dt / ORBIT_LIFT_S);
     for (var j = 0; j < u.rings.length; j++) {
       var ring = u.rings[j];
-      var cx = u.cx - ORBIT_DEPTH[j] * eye.px;
-      var cy = u.cy - ORBIT_DEPTH[j] * eye.py;
+      var cx = u.cx - ORBIT_DEPTH[j] * eyeX;
+      var cy = u.cy - ORBIT_DEPTH[j] * eyeY;
+      var wide = still ? 0 : ORBIT_FLOAT * ORBIT_DEPTH[j];
+      var band = ring.bend;
+      var small = ring.small;
       if (!u.held) {
         ring.v += ((stand ? 0 : ring.pace) - ring.v) * ease;
         ring.at += ring.v * dt;
       }
-      // The ring's opening: it grows out of the middle past its size by a little and settles, and its turn unwinds.
+
       var p = still ? 1 : Math.max(0, Math.min(1, (now - ring.born) / ORBIT_OUT_MS));
       var q = p - 1;
       var out = 1 + q * q * q;
@@ -2458,10 +2395,30 @@ window.PremiumFx = window.PremiumFx || (function() {
       for (var i = 0; i < ring.tiles.length; i++) {
         var t = ring.tiles[i];
         orbitAt(ring, ring.at + wind + (i + ring.lead) * gap, spot);
-        var x = cx + (spot[0] - u.cx) * size;
-        var y = cy + (spot[1] - u.cy) * size;
-        var seen = p > 0 && x > -half && x < u.w + half && y > -half && y < u.end + half;
+        var round = t.spin * u.clock + t.phase;
+        var x = cx + (spot[0] - u.cx) * size + wide * Math.cos(round);
+        var y = cy + (spot[1] - u.cy) * size + wide * Math.sin(round);
         t.full = p === 1 && x > half && x < u.w - half && y > half + ORBIT_FADE && y < u.end - half - ORBIT_FADE;
+
+        var bend = 1;
+        var side = Math.min(x, u.w - x);
+        if (band && side < band) {
+          bend = Math.exp(side / band - 1);
+          x = x < u.w - x ? band * bend : u.w - band * bend;
+        }
+        side = Math.min(y, u.end - y);
+        if (band && side < band) {
+          var low = Math.exp(side / band - 1);
+          y = y < u.end - y ? band * low : u.end - band * low;
+          bend = Math.min(bend, low);
+        }
+
+        if (bend < small) {
+          var clear = Math.max(0, (bend / small - ORBIT_BEND_GONE) / (1 - ORBIT_BEND_GONE));
+          bend *= clear * clear * (3 - 2 * clear);
+        }
+
+        var seen = p > 0 && bend * half > 0.25 && x > -half && x < u.w + half && y > -half && y < u.end + half;
         if (seen !== t.seen) {
           t.seen = seen;
           t.el.style.visibility = seen ? '' : 'hidden';
@@ -2471,8 +2428,8 @@ window.PremiumFx = window.PremiumFx || (function() {
         }
         t.x = x;
         t.y = y;
-        // Forward, back, or at its own depth: 1, -1 or 0. Its colour changes at the start of the way, its size
-        // over the way.
+        t.bend = bend;
+
         var want = said === t.el ? 1 : said && t.sunk ? -1 : 0;
         if (want !== t.want) {
           t.want = want;
@@ -2485,21 +2442,18 @@ window.PremiumFx = window.PremiumFx || (function() {
             t.lift = want;
           }
         }
-        // The lens under a cursor gives way to the change of depth by as much as that change has gone, and comes
-        // back as it goes back. Cut off for the whole of the change, it came back all at once when the change was
-        // over, a third of a second after the cloud had gone: every tile under the cursor grew in one frame.
+
         var near = lens.k ? 1 - ((lens.x - x) * (lens.x - x) + (lens.y - y) * (lens.y - y)) / reach : 0;
         var deep = t.lift > 0 ? 1 + (ORBIT_LIFT[j] / ring.size - 1) * t.lift : 1 + (1 - ORBIT_SINK) * t.lift;
         var by = grow * (near > 0 ? 1 + LENS_UP * lens.k * near * near * (1 - Math.abs(t.lift)) : 1) * deep;
-        // A tile lies over every tile that is smaller at this moment: the larger is the nearer. So two tiles that
-        // change places in depth pass one another on the way, at the moment they are the same size, and not in one
-        // frame at the way's end, where a tile at rest was seen to jump over its neighbour.
+
         var layer = Math.round(ring.size * by);
         if (layer !== t.layer) {
           t.layer = layer;
           t.el.style.zIndex = String(layer);
         }
-        var shown = 'translate3d(' + (x - half).toFixed(1) + 'px, ' + (y - half).toFixed(1) + 'px, 0)' + (by === 1 ? '' : ' scale(' + by.toFixed(3) + ')');
+        var scale = by * bend;
+        var shown = 'translate3d(' + (x - half).toFixed(1) + 'px, ' + (y - half).toFixed(1) + 'px, 0)' + (scale === 1 ? '' : ' scale(' + scale.toFixed(3) + ')');
         if (shown !== t.shown) {
           t.shown = shown;
           t.el.style.transform = shown;
@@ -2516,8 +2470,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // The rings open now: a result's show calls this as its mark lands, so the tiles leave the mark with the stars
-  // and the confetti.
   function orbitOpen() {
     var u = unlocked;
     if (!u || !u.orbit) {
@@ -2534,9 +2486,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // The tiles leave the section's strip for a layer over the whole screen. False where the mark is not laid out or
-  // there are no tiles: the page stays as the sheets leave it. On a page with a show the rings wait for it to open
-  // them (orbitOpen); on any other they open by themselves ORBIT_BORN_MS in.
   function orbitMount(screen, strip, tiles) {
     var mark = screen.querySelector(MEDIA);
     if (!mark || !mark.offsetWidth || !tiles.length) {
@@ -2552,14 +2501,23 @@ window.PremiumFx = window.PremiumFx || (function() {
     for (j = 0; j < ORBIT_SIZE.length; j++) {
       rings.push({
         tiles: [], size: ORBIT_SIZE[j], lit: ORBIT_LIT[j], ink: ORBIT_INK[j], pace: ORBIT_PACE[j], gain: ORBIT_GAIN[j], at: 0, v: 0,
-        xs: null, ys: null, run: null, length: 0,
-        // The rings start out of line with one another, by a third of a tile's share of the round each.
+        xs: null, ys: null, run: null, length: 0, bend: 0, small: 0,
+
         lead: j * 0.31, born: first + j * ORBIT_NEXT_MS
       });
     }
+
+    var share = function(n, by) {
+      var at = (n + 1) * 0.618034 * by;
+      return at - Math.floor(at);
+    };
     for (var i = 0; i < tiles.length; i++) {
       var ring = rings[i % rings.length];
-      var state = {el: tiles[i], ring: ring, seen: true, full: false, shown: '', dim: -1, x: 0, y: 0, lift: 0, want: 0, sunk: false, layer: -1};
+      var state = {
+        el: tiles[i], ring: ring, seen: true, full: false, shown: '', dim: -1, x: 0, y: 0, bend: 1, lift: 0, want: 0, sunk: false, layer: -1,
+        phase: 2 * Math.PI * share(i, 1),
+        spin: (share(i, 43.3) < 0.5 ? -1 : 1) * 2 * Math.PI / (ORBIT_FLOAT_S[0] + (ORBIT_FLOAT_S[1] - ORBIT_FLOAT_S[0]) * share(i, 37.1))
+      };
       tiles[i].style.setProperty('--orbit-size', ring.size + 'px');
       tiles[i].style.setProperty('--orbit-lit', String(ring.lit));
       tiles[i].style.setProperty('--orbit-ink', String(ring.ink));
@@ -2576,9 +2534,22 @@ window.PremiumFx = window.PremiumFx || (function() {
       said: null, was: null, held: null, dragged: 0, raf: 0, last: 0, turn: 0,
       lit: first + rings.length * ORBIT_NEXT_MS + ORBIT_OUT_MS + ORBIT_LIT_MS / 2,
       lens: {x: 0, y: 0, k: 0, on: false}, eye: {x: 0, y: 0, px: 0, py: 0, on: false},
-      cx: 0, cy: 0, w: 0, h: 0, left: 0, top: 0, end: -1, barAt: 0
+      lean: {can: false, on: false, x: null, y: null, rest: null, px: 0, py: 0}, clock: 0, flow: 0,
+      cx: 0, cy: 0, w: 0, h: 0, left: 0, top: 0, end: -1, barAt: 0, hull: null
     };
     var u = unlocked;
+    var app = window.Telegram && window.Telegram.WebApp;
+    u.lean.can = ORBIT_TILT && !!app && !!app.DeviceOrientation && (app.platform === 'ios' || app.platform === 'android') &&
+      typeof app.isVersionAtLeast === 'function' && app.isVersionAtLeast('8.0');
+
+    u.tilt = function() {
+      if (unlocked !== u || !u.raf) {
+        orbitTilt(u, false);
+        return;
+      }
+      u.lean.x = Math.cos(app.DeviceOrientation.beta) * Math.sin(app.DeviceOrientation.gamma);
+      u.lean.y = -Math.sin(app.DeviceOrientation.beta);
+    };
     orbitMeasure();
     var angle = function(event) {
       return Math.atan2(event.clientY - u.top - u.cy, event.clientX - u.left - u.cx);
@@ -2587,7 +2558,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       u.was = u.said ? u.said.tile : null;
       cloudHush();
     };
-    // A cursor anywhere over the page is where the eye is; a finger is not, it turns the rings.
+
     u.look = function(event) {
       if (event.pointerType !== 'mouse') {
         return;
@@ -2596,7 +2567,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       u.eye.x = Math.max(-1, Math.min(1, (event.clientX - u.left - u.cx) / (u.w / 2)));
       u.eye.y = Math.max(-1, Math.min(1, (event.clientY - u.top - u.cy) / (u.h / 2)));
     };
-    // A finger on a tile stops the rings where they are, and keeps hold of them wherever it goes.
+
     u.down = function(event) {
       var tile = event.target.closest('.icon-tile');
       if (u.held || event.button || !tile) {
@@ -2614,7 +2585,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         try {
           tile.setPointerCapture(event.pointerId);
         } catch (error) {
-          // A pointer that is already gone takes no capture; the drag ends with it.
+
         }
       }
     };
@@ -2640,7 +2611,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       u.dragged += Math.abs(turn) * Math.sqrt(u.lens.x * u.lens.x - 2 * u.lens.x * u.cx + u.cx * u.cx + (u.lens.y - u.cy) * (u.lens.y - u.cy));
       for (var r = 0; r < u.rings.length; r++) {
         var ring = u.rings[r];
-        // The finger's turn round the middle, as a way along this ring's round.
+
         var way = turn * ring.gain * ring.length / (2 * Math.PI);
         ring.at += way;
         ring.v = Math.max(-ORBIT_THROW, Math.min(ORBIT_THROW, ring.v * 0.5 + (way / dt) * 0.5));
@@ -2664,9 +2635,7 @@ window.PremiumFx = window.PremiumFx || (function() {
         u.lens.on = false;
       }
     };
-    // A tap on the tile whose cloud this touch has just put away leaves it away; a drag names nothing. The cloud is
-    // set over where the tile will stand once it has come forward: about its own middle, at its ring's forward
-    // size.
+
     u.click = function(event) {
       var tile = u.dragged > ROW_TAP_PX ? null : event.target.closest('.icon-tile');
       if (tile && tile !== u.was) {
@@ -2680,21 +2649,19 @@ window.PremiumFx = window.PremiumFx || (function() {
         for (k = 0; k < u.tiles.length; k++) {
           if (u.tiles[k].el === tile) {
             mine = u.tiles[k];
-            size = ORBIT_LIFT[u.rings.indexOf(mine.ring)];
+            size = ORBIT_LIFT[u.rings.indexOf(mine.ring)] * mine.bend;
             var left = u.left + mine.x - size / 2;
             var top = u.top + mine.y - size / 2;
             place = {left: left, top: top, width: size, height: size, right: left + size, bottom: top + size};
           }
         }
-        // The tiles that go back as this one comes forward: every one whose box comes within ORBIT_SINK_NEAR px of
-        // the box this one will fill.
+
         for (k = 0; k < u.tiles.length; k++) {
           var other = u.tiles[k];
-          var room = mine ? (size + other.ring.size) / 2 + ORBIT_SINK_NEAR : 0;
+          var room = mine ? (size + other.ring.size * other.bend) / 2 + ORBIT_SINK_NEAR : 0;
           other.sunk = !!mine && other !== mine && other.seen && Math.abs(other.x - mine.x) < room && Math.abs(other.y - mine.y) < room;
         }
-        // Its cloud stands on the side of it away from the star and the words: over a tile above their middle,
-        // under one below it, down to where the tiles end.
+
         cloudSay(tile, place, mine && mine.y > u.cy ? u.end : 0);
       }
       u.was = null;
@@ -2712,8 +2679,10 @@ window.PremiumFx = window.PremiumFx || (function() {
     return true;
   }
 
-  // The tiles go back to the strip in the page's order, as the sheets alone hold them.
   function orbitUnmount(u) {
+    if (u.lean.on) {
+      orbitTilt(u, false);
+    }
     document.removeEventListener('pointermove', u.look);
     document.documentElement.removeEventListener('pointerleave', u.look);
     u.layer.removeEventListener('pointerdown', u.down);
@@ -2738,27 +2707,14 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // ===== What Premium includes, on a home page and on a gift's result (premiumbot.css .section--perks): one tile
-  // whose second line is a row of every feature's icon going by. A tap opens the tile where it stands and opens no
-  // page: the tile grows, its second line becomes the wall of three rows above, with the same lens and the same
-  // cloud over a tapped icon, and the page under the tile moves down by as much. A tap on the tile's first line
-  // closes it. The tile's link stays for a client without this script =====
-
   var perks = null;
   var PERKS_MS = 420;
-  var PERKS_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-  // The closed line as the sheets run it (premiumbot.css .perk-strip, perk-run): a tile every 36 px, and the row
-  // one step on every 2 s.
+
+  var PERKS_EASE = EASE_IN_OUT;
+
   var LINE_STEP = 36;
   var LINE_BEAT_S = 2;
 
-  // The page follows the tile's foot where the tile grows past where the page's own end begins, the screen's end
-  // less its foot padding, which holds the client's safe area, or a docked bar. It goes the way in step with the
-  // growth, on the same curve, from the first frame. The page is only as tall as the tile has grown so far, so
-  // such a scroll was cut to nothing for the first quarter of the way and then came in one jump; and for a foot a
-  // few pixels over, the whole screen crept by those pixels a step at a time and was thrown back in one frame at
-  // the closing. So the page is held at its full height while the tile's own is on its way (perksHold), and a foot
-  // within PERKS_NEAR px of its place moves nothing.
   var PERKS_NEAR = 8;
 
   function perksEnd(p) {
@@ -2770,23 +2726,35 @@ window.PremiumFx = window.PremiumFx || (function() {
     return window.innerHeight - (screen ? parseFloat(getComputedStyle(screen).paddingBottom) || 16 : 16);
   }
 
-  // The page keeps a set height for the time of a move, so a scroll that goes in step with the tile is never cut
-  // short by a page not yet, or no longer, that tall.
-  function perksHold(p, height) {
+  function perksHold(p, height, scroll) {
     if (p.held === undefined) {
-      p.held = document.body.style.minHeight;
+      var page = scroll ? document.body : document.documentElement;
+      p.held = { page: page, was: page.style.minHeight };
+      if (!scroll) {
+
+        p.held.loose = function() {
+          perksFree(p);
+        };
+        window.addEventListener('scroll', p.held.loose);
+        window.addEventListener('resize', p.held.loose);
+      }
     }
-    document.body.style.minHeight = height + 'px';
+    p.held.page.style.minHeight = height + 'px';
   }
 
   function perksFree(p) {
     if (p.held !== undefined) {
-      document.body.style.minHeight = p.held;
+      if (p.held.loose) {
+        window.removeEventListener('scroll', p.held.loose);
+        window.removeEventListener('resize', p.held.loose);
+      }
+      p.held.page.style.minHeight = p.held.was;
       p.held = undefined;
+
+      layoutLight();
     }
   }
 
-  // The page's scroll goes from where it is to `to` in step with `move`, an animation of the tile's height.
   function perksScroll(p, move, to) {
     var from = window.pageYOffset;
     var step = function() {
@@ -2802,24 +2770,20 @@ window.PremiumFx = window.PremiumFx || (function() {
 
   function perksFollow(p, grow, foot, tall) {
     var over = foot - perksEnd(p);
+    perksHold(p, tall, over > PERKS_NEAR);
     if (over <= PERKS_NEAR) {
       return;
     }
-    perksHold(p, tall);
     perksScroll(p, grow, window.pageYOffset + over);
   }
 
-  // The way between the line and the wall, for every tile that shows at either end of it. The line is the wall
-  // made smaller about the tile's middle: its top row comes down to the line's size and step, icon on icon, and
-  // the rows under it go into the line behind that row and out of sight. `back` runs the way from the wall to the
-  // line and holds there until the line itself takes over (perksShut).
-  function perksMoves(p, back) {
+  function perksMoves(p, back, lone) {
     var u = unlocked;
     var width = u.strip.clientWidth;
     var near = LINE_STEP / u.step;
     var small = p.line.tile / u.size;
     var fill = back ? 'forwards' : 'none';
-    // The wall's tiles show the line's sheen at half (premiumbot.css).
+
     var sheen = typeof KeyframeEffect === 'function' && 'pseudoElement' in KeyframeEffect.prototype;
     var moves = [];
     for (var r = 0; r < u.rows.length; r++) {
@@ -2828,28 +2792,54 @@ window.PremiumFx = window.PremiumFx || (function() {
       for (var i = 0; i < row.tiles.length; i++) {
         var tile = row.tiles[i];
         var off = row.x + i * u.step + u.size / 2 - width / 2;
-        if (Math.abs(off) > width / 2 + 2 * u.step) {
+        var far = Math.abs(off);
+
+        var shown = far - u.size / 2 * row.by[i] < width / 2;
+
+        if (r ? !shown : far * near > width / 2 + p.line.tile / 2) {
           continue;
         }
-        var line = {transform: 'translate(' + (off * (near - 1)).toFixed(2) + 'px, ' + dy.toFixed(2) + 'px) scale(' + small + ')'};
+
+        var dx = r && far >= width / 2 ? 0 : off * (near - 1);
+        var line = {transform: 'translate(' + dx.toFixed(2) + 'px, ' + dy.toFixed(2) + 'px) scale(' + small + ')'};
         var wall = {transform: back ? tile.style.transform || 'none' : 'none'};
-        if (r) {
+        var under = r ? -1 : row.under.indexOf(tile);
+        if (r || !back && under >= 0) {
           line.opacity = 0;
-          wall.opacity = 1;
+          wall.opacity = shown ? 1 : 0;
+        } else if (!shown || under >= 0) {
+
+          line.opacity = 1;
+          wall.opacity = 0;
         }
         moves.push(tile.animate(back ? [wall, line] : [line, wall], {duration: PERKS_MS, easing: PERKS_EASE, fill: fill}));
         if (!r && sheen) {
           moves.push(tile.animate(back ? [{opacity: 0.5}, {opacity: 1}] : [{opacity: 1}, {opacity: 0.5}], {duration: PERKS_MS, easing: PERKS_EASE, fill: fill, pseudoElement: '::before'}));
         }
+        if (under >= 0) {
+
+          var over = row.over[under];
+          var from = {transform: back ? over.style.transform || 'none' : line.transform, opacity: 1};
+          var to = {transform: back ? 'translate(0, ' + dy.toFixed(2) + 'px) scale(' + small + ')' : 'none', opacity: 0};
+          moves.push(over.animate([from, to], {duration: PERKS_MS, easing: PERKS_EASE, fill: 'forwards'}));
+          if (!back && sheen) {
+            moves.push(over.animate([{opacity: 1}, {opacity: 0.5}], {duration: PERKS_MS, easing: PERKS_EASE, fill: 'forwards', pseudoElement: '::before'}));
+          }
+        }
+      }
+    }
+
+    for (var l = 0; lone && l < lone.length; l++) {
+      var gone = (u.rows[0].x + lone[l].at * u.step + u.size / 2 - width / 2) * (near - 1);
+      var start = 'translate(' + gone.toFixed(2) + 'px, ' + (p.line.mid - u.pad - u.size / 2).toFixed(2) + 'px) scale(' + small + ')';
+      moves.push(lone[l].tile.animate([{transform: start, opacity: 1}, {transform: 'none', opacity: 0}], {duration: PERKS_MS, easing: PERKS_EASE, fill: 'forwards'}));
+      if (sheen) {
+        moves.push(lone[l].tile.animate([{opacity: 1}, {opacity: 0.5}], {duration: PERKS_MS, easing: PERKS_EASE, fill: 'forwards', pseudoElement: '::before'}));
       }
     }
     return moves;
   }
 
-  // Opening. The line's icons are the wall's top row from the first frame on: the rows are made up from the line
-  // as it stands, the nine icons about its middle, then the next nine, then the rest; the top row is set where
-  // the line, made larger about the tile's middle, puts it; and every tile starts at the line's size in the line's
-  // place. From there the wall opens out as the tile grows, the two lower rows from behind the top one.
   function perksOpen(p) {
     var strip = p.strip;
     var box = strip.getBoundingClientRect();
@@ -2859,9 +2849,11 @@ window.PremiumFx = window.PremiumFx || (function() {
     var mid = 0;
     var at = box.width / 2;
     var best = Infinity;
+    var xs = [];
     for (var i = 0; i < tiles.length; i++) {
       var rect = tiles[i].getBoundingClientRect();
-      var off = Math.abs(rect.left + rect.width / 2 - box.left - box.width / 2);
+      xs.push(rect.left + rect.width / 2 - box.left);
+      var off = Math.abs(xs[i] - box.width / 2);
       if (off < best) {
         best = off;
         mid = i;
@@ -2878,7 +2870,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     if (!u) {
       return;
     }
-    // Every row moves by as much as the top row does, so the rows keep their half step from one another.
+
     var lead = box.width / 2 + (at - box.width / 2) * u.step / LINE_STEP - half * u.step - u.size / 2;
     var shift = lead - u.rows[0].x;
     for (var r = 0; r < u.rows.length; r++) {
@@ -2890,15 +2882,53 @@ window.PremiumFx = window.PremiumFx || (function() {
       row.shown = Math.round(row.x * 10) / 10;
       row.el.style.transform = 'translate3d(' + row.shown + 'px, 0, 0)';
     }
-    // The tile is laid out open here, before its height is run from the line's: its foot and the page's height are
-    // the ones the opening ends on.
+
+    var top = u.rows[0];
+    var near = Math.round((lead - top.x) / u.step) + half;
+    var overs = [];
+    var lone = [];
+    top.under = [];
+    top.over = overs;
+    for (var k = 0; k < tiles.length; k++) {
+      var place = near + Math.round((xs[k] - at) / LINE_STEP);
+      var was = top.tiles[place];
+      if (place >= 0 && (!was || top.own[place % each] === tiles[k]) || Math.abs(xs[k] - box.width / 2) >= box.width / 2 + p.line.tile / 2) {
+        continue;
+      }
+      var copy = tiles[k].cloneNode(true);
+      copy.style.transform = '';
+      if (was) {
+        copy.style.marginLeft = -u.step + 'px';
+        top.el.insertBefore(copy, was.nextSibling);
+        top.under.push(was);
+        overs.push(copy);
+      } else {
+
+        copy.style.marginLeft = place * u.step + 'px';
+        copy.style.marginRight = -(place + 1) * u.step + 'px';
+        top.el.insertBefore(copy, top.el.firstChild);
+        lone.push({tile: copy, at: place});
+      }
+    }
+
     var foot = p.cell.getBoundingClientRect().bottom;
     var tall = document.documentElement.scrollHeight;
     var grow = strip.animate([{height: box.height + 'px'}, {height: strip.getBoundingClientRect().height + 'px'}], {duration: PERKS_MS, easing: PERKS_EASE});
-    p.moves = perksMoves(p, false);
+    p.moves = perksMoves(p, false, lone);
     p.busy = grow;
     grow.onfinish = grow.oncancel = function() {
       perksFree(p);
+
+      for (var c = 0; c < overs.length; c++) {
+        if (overs[c].parentNode) {
+          overs[c].parentNode.removeChild(overs[c]);
+        }
+      }
+      for (var l = 0; l < lone.length; l++) {
+        if (lone[l].tile.parentNode) {
+          lone[l].tile.parentNode.removeChild(lone[l].tile);
+        }
+      }
       if (p.busy === grow) {
         p.busy = null;
         p.moves = null;
@@ -2907,12 +2937,64 @@ window.PremiumFx = window.PremiumFx || (function() {
     perksFollow(p, grow, foot, tall);
   }
 
-  // Closing is the opening run back. The wall stops. The line is set up to be what the wall's top row comes down
-  // to: its order is that row's from four tiles before the one nearest the middle, then the other rows' (the
-  // tiles go back to the strip in that order, unmountUnlocked), and --perk-shift puts the row on its loop where
-  // that tile's middle comes down. Every tile goes to the line's size and place while the tile shrinks, the lower
-  // rows in behind the top one, and only then is the second line the row of icons again: the same icons in the
-  // same places, going on from there.
+  function perksEnds(p, top, near, half) {
+    var u = unlocked;
+    var width = p.strip.clientWidth;
+    var each = top.own.length;
+    top.under = [];
+    top.over = [];
+    var order = [];
+    for (var r = 0; r < u.rows.length; r++) {
+      var own = u.rows[r].own;
+      for (var i = 0; i < own.length; i++) {
+        order.push(own[(i + (u.rows[r].lead || 0)) % own.length]);
+      }
+    }
+
+    var ends = Math.floor((width / 2 + p.line.tile / 2 + LINE_STEP / 2) / LINE_STEP);
+    var before = [];
+    for (var j = -ends; j <= ends; j++) {
+      var face = order[((half + j) % order.length + order.length) % order.length];
+      var at = near + j;
+      var was = top.tiles[at];
+      if (was && top.own[at % each] === face) {
+        continue;
+      }
+      var tile = face.cloneNode(true);
+      tile.style.transform = '';
+      if (was) {
+        top.el.replaceChild(tile, was);
+        top.tiles[at] = tile;
+        if (Math.abs(top.x + at * u.step + u.size / 2 - width / 2) < width / 2 + u.size / 2 * top.by[at]) {
+
+          tile.style.marginRight = -u.step + 'px';
+          top.el.insertBefore(was, tile.nextSibling);
+          top.under.push(tile);
+          top.over.push(was);
+        }
+        top.by[at] = 1;
+      } else if (at < 0) {
+        before.push(tile);
+      } else if (at === top.tiles.length) {
+        top.el.appendChild(tile);
+        top.tiles.push(tile);
+        top.by.push(1);
+      }
+    }
+    if (before.length) {
+      var first = top.el.firstChild;
+      for (var k = 0; k < before.length; k++) {
+        top.el.insertBefore(before[k], first);
+        top.by.unshift(1);
+      }
+      top.tiles = before.concat(top.tiles);
+
+      top.x -= before.length * u.step;
+      top.shown = Math.round(top.x * 10) / 10;
+      top.el.style.transform = 'translate3d(' + top.shown + 'px, 0, 0)';
+    }
+  }
+
   function perksClose(p) {
     var u = unlocked;
     var strip = p.strip;
@@ -2935,13 +3017,12 @@ window.PremiumFx = window.PremiumFx || (function() {
     var near = Math.max(0, Math.min(top.tiles.length - 1, Math.round((width / 2 - top.x - u.size / 2) / u.step)));
     var mid = width / 2 + (top.x + near * u.step + u.size / 2 - width / 2) * LINE_STEP / u.step;
     top.lead = ((near - half) % each + each) % each;
+    perksEnds(p, top, near, half);
     var loop = count * LINE_BEAT_S;
     var beat = (p.line.lead + half * LINE_STEP + p.line.tile / 2 - mid) / LINE_STEP * LINE_BEAT_S;
     p.shift = (beat % loop + loop) % loop;
     var from = strip.getBoundingClientRect().height;
-    // Where the page can still be scrolled to once the tile is a line again. A page scrolled past that goes back
-    // there in step with the closing, held at its open height meanwhile: left alone, it was thrown back in one
-    // frame, the moment the shrinking page grew shorter than its scroll.
+
     var open = document.documentElement.scrollHeight;
     var most = Math.max(0, open - (from - p.line.height) - window.innerHeight);
     p.moves = perksMoves(p, true);
@@ -2949,8 +3030,8 @@ window.PremiumFx = window.PremiumFx || (function() {
     p.moves.push(shrink);
     p.section.classList.add('is-closing');
     p.busy = shrink;
+    perksHold(p, open, window.pageYOffset > most);
     if (window.pageYOffset > most) {
-      perksHold(p, open);
       p.back = most;
       perksScroll(p, shrink, most);
     }
@@ -2961,8 +3042,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     };
   }
 
-  // The wall is gone and the tile is one line again. After a closing the line's icons stand where the wall's came
-  // down, so nothing is seen to change in the frame that puts one in the other's place.
   function perksShut(p) {
     var moves = p.moves || [];
     unmountUnlocked();
@@ -2976,7 +3055,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
     p.moves = null;
     p.busy = null;
-    // The page is let go at the scroll the closing was taking it to, so nothing moves as it gets its own height back.
+
     if (typeof p.back === 'number') {
       window.scrollTo(0, p.back);
       p.back = undefined;
@@ -2984,7 +3063,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     perksFree(p);
   }
 
-  // A tap while the tile opens or closes is not taken: the way under way ends first.
   function perksSet(open) {
     var p = perks;
     if (!p || p.open === open || p.busy) {
@@ -3012,8 +3090,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     var section = root.querySelector('.section--perks');
     var strip = section ? section.querySelector('.perk-strip') : null;
     var cell = strip ? strip.closest('.cell') : null;
-    // A result does not show the section: on a Premium purchase's its tiles go round the star (orbitMount), and on
-    // a gift's it is left out.
+
     if (!cell || section.closest('.result-screen')) {
       return;
     }
@@ -3022,11 +3099,9 @@ window.PremiumFx = window.PremiumFx || (function() {
     var laid = !open && first && strip.offsetHeight;
     perks = {
       root: root, section: section, strip: strip, cell: cell, open: open, click: null,
-      // The closed line as laid out: its height, a tile's size, a tile's middle under the line's top edge and
-      // where the row starts from the line's side.
+
       line: laid ? {height: strip.offsetHeight, tile: first.offsetWidth, mid: first.offsetTop + first.offsetHeight / 2, lead: first.offsetLeft} : {height: 28, tile: 24, mid: 14, lead: 16},
-      // The way under way, by its height's animation, with every animation that is part of it, and where a
-      // closing leaves the line on its loop.
+
       busy: null, moves: null, shift: null
     };
     var p = perks;
@@ -3034,7 +3109,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
         return;
       }
-      // The loader that follows links listens on the document: this tile opens nothing but itself.
+
       event.preventDefault();
       event.stopPropagation();
       perksSet(!p.open);
@@ -3050,7 +3125,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       return;
     }
     p.cell.removeEventListener('click', p.click);
-    // A page left in the middle of a move must not leave its hold on the next page's height.
+
     perksFree(p);
     var moves = p.moves || [];
     for (var i = 0; i < moves.length; i++) {
@@ -3058,7 +3133,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
     if (p.busy) {
       p.busy.cancel();
-      // A closing that the page's end cuts short is closed.
+
       if (!p.open) {
         p.section.classList.remove('is-open');
       }
@@ -3090,40 +3165,61 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // ===== The grid snap (components.css .grid-snap): text on a 2 px line step keeps what follows on the 4 px grid, an
-  // ::after spacer taking up the 2 px an odd line count leaves =====
-
   var snapObserver = null;
+  var snaps = [];
 
-  // The spacer's own height is subtracted first, so setting it never skews a reading.
   function fitToGrid(el, height) {
     var spacer = parseFloat(el.style.getPropertyValue('--snap')) || 0;
     var rest = ((height === undefined ? el.getBoundingClientRect().height : height) - spacer) % 4;
     var next = rest < 0.05 || 4 - rest < 0.05 ? 0 : 4 - rest;
     if (Math.abs(next - spacer) > 0.01) {
       el.style.setProperty('--snap', next + 'px');
+      return true;
     }
+    return false;
   }
 
   function mountSnaps(root) {
     if (typeof ResizeObserver === 'function') {
       snapObserver = new ResizeObserver(function(entries) {
+        var moved = false;
         for (var i = 0; i < entries.length; i++) {
           var size = entries[i].borderBoxSize && entries[i].borderBoxSize[0];
-          fitToGrid(entries[i].target, size ? size.blockSize : undefined);
+          moved = fitToGrid(entries[i].target, size ? size.blockSize : undefined) || moved;
+        }
+        if (moved) {
+          lightAfterSnap();
         }
       });
     }
-    var nodes = root.querySelectorAll('.grid-snap');
-    for (var n = 0; n < nodes.length; n++) {
-      fitToGrid(nodes[n]);
+    snaps = root.querySelectorAll('.grid-snap');
+    for (var n = 0; n < snaps.length; n++) {
+      fitToGrid(snaps[n]);
       if (snapObserver) {
-        snapObserver.observe(nodes[n], { box: 'border-box' });
+        snapObserver.observe(snaps[n], { box: 'border-box' });
       }
     }
   }
 
-  // ===== The shared frame loop =====
+  function fitSnaps() {
+    for (var i = 0; i < snaps.length; i++) {
+      fitToGrid(snaps[i]);
+    }
+  }
+
+  function lightAfterSnap() {
+    var l = light;
+    if (!l || !l.observer) {
+      return;
+    }
+    l.observer.unobserve(l.page);
+    layoutLight();
+    requestAnimationFrame(function() {
+      if (light === l) {
+        l.observer.observe(l.page, { box: 'border-box' });
+      }
+    });
+  }
 
   function tick(now) {
     raf = requestAnimationFrame(tick);
@@ -3140,7 +3236,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // The fields draw only while one is on screen, the page visible, Telegram has the app active and motion is allowed.
   function running() {
     if (!appActive || document.visibilityState === 'hidden' || reducedMotion()) {
       return false;
@@ -3165,8 +3260,12 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // The page went to the background or came back, or Telegram minimised or restored the app.
+  function syncAway() {
+    document.documentElement.classList.toggle('fx-away', !appActive || document.visibilityState === 'hidden');
+  }
+
   function refresh() {
+    syncAway();
     refreshPath();
     unlockedRun();
     update();
@@ -3182,7 +3281,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     refresh();
   }
 
-  // Reduce Motion switched: the loops stop and the still frames are drawn, or they start again.
   function onMotion() {
     syncMotion();
     for (var i = 0; i < stages.length; i++) {
@@ -3192,7 +3290,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     refresh();
   }
 
-  // `continued` says the page goes on from one in a document the browser has unloaded (premiumbot.js init).
   function mount(root, continued) {
     destroy();
     syncMotion();
@@ -3202,21 +3299,23 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
     var app = window.Telegram && window.Telegram.WebApp;
     appActive = !app || app.isActive !== false;
+    syncAway();
     mountEntrance(root);
     mountBar(root);
     mountLabel(root);
-    // Before the rest, so the page is on its grid when anything is measured from it.
+
     mountSnaps(root);
     var found = root.querySelectorAll('.fx-stage');
     for (var i = 0; i < found.length; i++) {
       mountStage(found[i]);
     }
-    // A field no stage of this page took on has nowhere to go.
+
     dropFields();
     mountLight(root);
     mountCounts(root);
     if (!resizeHandler) {
       resizeHandler = function() {
+        fitSnaps();
         for (var i = 0; i < stages.length; i++) {
           layoutStage(stages[i]);
         }
@@ -3232,18 +3331,18 @@ window.PremiumFx = window.PremiumFx || (function() {
         app.onEvent('deactivated', onInactive);
       }
     }
+    mountFlow(root);
     mountPath(root);
     mountPlans(root);
     mountPerks(root);
     mountUnlocked(root);
-    // A paid result: the field's stars burst from the mark and confetti falls over the screen.
+
     var celebrate = root.querySelector('.js-celebrate');
     if (celebrate) {
       var host = celebrate.closest('.result-screen') || celebrate.parentNode;
       if (host) {
         var golden = host.querySelector('.fx-stage--stars, .pm-mark--stars');
-        // The wait is counted in a task of its own, when every mount of this page has run and the mark is on its
-        // way. Then the stars, the confetti and the rings of tiles all leave the mark at once.
+
         burstTimer = setTimeout(function() {
           burstTimer = setTimeout(function() {
             burst(host, golden ? FIELD_COLORS.starsPaid : FIELD_COLORS.premium);
@@ -3260,8 +3359,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     continuing = false;
   }
 
-  // The page was replaced and its init has not run yet (premiumbot.js pageCarry): the fields and the light go over
-  // to the new page's stages now, so no frame is without them. The init that follows mounts the page in full.
   function carry(root) {
     destroy();
     syncMotion();
@@ -3321,6 +3418,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       snapObserver.disconnect();
       snapObserver = null;
     }
+    snaps = [];
     if (resizeHandler) {
       window.removeEventListener('resize', resizeHandler);
       document.removeEventListener('visibilitychange', refresh);
@@ -3333,7 +3431,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
   }
 
-  // Reduce Motion is followed from the script's first run and as it changes, whether or not a page is mounted.
   syncMotion();
   if (typeof matchMedia === 'function') {
     var motionWatch = matchMedia('(prefers-reduced-motion: reduce)');
@@ -3347,8 +3444,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     carry: carry,
     destroy: destroy,
     confetti: confetti,
-    // The launch holds the page's entrance back while the mark rises (premiumbot.js launchHold): the entrance is
-    // given that much longer before it is taken for stalled.
+
     late: function(ms) {
       if (entranceTimer) {
         clearTimeout(entranceTimer);
@@ -3357,7 +3453,9 @@ window.PremiumFx = window.PremiumFx || (function() {
         }, ENTRANCE_MAX_MS + ms);
       }
     },
-    // A link to the app may name what Premium includes (premiumbot.js linkGo): the home page's tile opens.
+
+    layoutLight: layoutLight,
+
     openPerks: function() {
       perksSet(true);
     }

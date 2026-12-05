@@ -1,7 +1,3 @@
-/* Components: docs/product/design.md §7, platform rules §3, refinement §11. Spacing comes only from the --space-*
-   tokens; sizes are multiples of 4 px, so every box edge lands on the grid. */
-
-/* Icons: SVG files used as masks, so colour comes from the element. */
 .icon {
   display: inline-block;
   flex: none;
@@ -12,9 +8,6 @@
   mask: var(--icon) center / contain no-repeat;
 }
 
-/* Telegram's settings icon (PresentationResourcesSettings.swift renderSettingsIcon), in its order: the function's
-   colour, the Gradient sheen added to it, the Item List/Icons/Backdrop rim in overlay over both, a white glyph. The
-   30 px face is the padding box inside a clear 1 px border, so the 32 px box keeps layout on the 4 px grid. */
 .icon-tile {
   position: relative;
   display: inline-block;
@@ -37,7 +30,6 @@
   pointer-events: none;
 }
 
-/* gradient.pdf: white at 14%, faded out from the top edge to the bottom one by a luminosity mask. */
 .icon-tile::before {
   background: linear-gradient(rgb(255 255 255 / 0.14), rgb(255 255 255 / 0));
   mix-blend-mode: plus-lighter;
@@ -56,19 +48,12 @@
   height: auto;
 }
 
-/* Text on a 2 px line step (13/18): a spacer after it, sized by gridSnap() in dom.ts, takes up the 2 px an odd line
-   count leaves, so the boxes after it stay on the 4 px grid (design §11.3). */
 .grid-snap::after {
   content: '';
   display: block;
   height: var(--snap, 0px);
 }
 
-/* Islands (design §11.7): every section and card is a tile straight on the page, with no plate, group background or
-   tinted box behind it: one surface and one hairline inside its edge, its only contour. Colour by background-color,
-   so a chosen option's wash layers over it. Pressed or hovered, a tile takes its stronger surface in place; a row
-   inside one lies on the tile already and takes only the veil that ends on the same colour. Positioned, so a tile
-   can host the parts laid over it (.plan-fill, .plan-tab). */
 .island {
   --press: var(--island-press);
   --hover-bg: var(--island-hover);
@@ -83,17 +68,10 @@
   --hover-bg: var(--hover);
 }
 
-/* Section */
 .section {
   margin: 0 var(--section-inset) var(--section-gap);
 }
 
-/* A section's label is a caption over its tiles, the same on every screen and platform: the readable grey, the
-   caption's size and weight, in sentence case. A client's grouped-list header, in capitals or in the accent, belongs
-   to a settings list. */
-/* A section's name and its note start on the tiles' own left edge and end on their right one: one line down the
-   page for the tiles and for the words between them. Set 16 px in, as a list's are, they stood on a line of their
-   own, between the tiles' edge and the icons 12 px inside it. */
 .section-header {
   display: flex;
   align-items: baseline;
@@ -103,13 +81,11 @@
   font-size: var(--fs-small);
   font-weight: var(--fw-caption);
   line-height: var(--lh-small);
-  /* A section's name is a label over its tiles, in capitals a step apart, so it does not read as one more line of
-     the page's words. */
+
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
-/* A header that cannot hold its line takes a second one, 16 px down, the trailing count on its first baseline. */
 .section-header-text {
   flex: 1;
   min-width: 0;
@@ -131,14 +107,10 @@
   overflow: hidden;
 }
 
-/* A section with only a footer (a note under the plans) draws no empty island. */
 .section-body.island:empty {
   display: none;
 }
 
-/* A section whose rows are tiles of their own (section--tiles, with island on each row): 12 px apart, where the kit's
-   rows share one island and a hairline. A row is 52 px tall on one line or as tall as its two lines, its name in the
-   title weight, as a plan tile's, and its chevron in the caption colour whole: the one sign that the tile opens. */
 .section--tiles > .section-body {
   display: grid;
   gap: var(--space-12);
@@ -174,8 +146,6 @@
   color: var(--link);
 }
 
-/* Cards: each row its own tile, 12 px apart; inset on every platform, with 10 px over and under its content and 16
-   at its sides, so a tile of two lines is 64 tall and a tile of one 48. */
 .section--cards {
   margin-inline: var(--gutter);
 }
@@ -195,7 +165,6 @@
   display: none;
 }
 
-/* Cells */
 .cell {
   position: relative;
   display: flex;
@@ -224,14 +193,10 @@
   height: 1px;
 }
 
-/* Separators start under the text: padding, lead and the 12 px gap. */
 .cell.has-tile {
   --sep-inset: calc(var(--space-16) + var(--tile-box) + var(--space-12));
 }
 
-/* A one-line row with a tile is as tall as one without: Telegram's 44 on iOS (ItemListDisclosureItem.swift, an 11 px
-   inset around the title), the row's minimum height with the 32 px tile centred in it. Two lines keep 12 px. A row
-   is one line when its subtitle is empty or absent: the server leaves an empty one out. */
 .cell:has(> .cell-lead > .icon-tile):not(:has(> .cell-main > .cell-subtitle:not(:empty))) {
   padding-block: var(--space-4);
 }
@@ -240,7 +205,6 @@
   --sep-inset: calc(var(--space-16) + var(--avatar) + var(--space-12));
 }
 
-/* Radio rows: past the 24 px check and its gap too, and any lead after it (a star cluster is 40 px wide). */
 .cell--radio {
   --sep-inset: calc(var(--space-16) + 24px + var(--space-12));
 }
@@ -301,16 +265,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A value keeps whole words beside its title and breaks a word only where one cannot fit its side of the row, as a
-   20-letter compound would not, rather than spill past the row. */
 .cell-value {
   min-width: 0;
   overflow-wrap: break-word;
 }
 
-/* A fact: the title keeps its words whole and the value takes the rest of the row, at its end, so "Price" leaves room
-   for "2,395,000 ريال every 2 years". Where the value still cannot fit, the words beside its amount take their own
-   line (amountValue), and a word longer than its side breaks. */
 .cell--value .cell-main {
   flex: 1 1 auto;
   min-width: auto;
@@ -326,8 +285,6 @@
   max-width: none;
 }
 
-/* An amount or a date never breaks, so the side that holds one is never narrower than it: a winner's prize, "1,000
-   Stars each", takes more than half a radio row where it must, and the title the rest. */
 .cell-trail:has(.value-amount) {
   min-width: min-content;
 }
@@ -336,14 +293,25 @@
   white-space: nowrap;
 }
 
-/* Where a word must break (a German compound in a row, a card or a header), it breaks at a hyphen the pack's language
-   allows (main.ts sets <html lang>) before it breaks anywhere. English interface copy keeps whole words, as Apple's. */
+[dir='rtl'] .value-amount {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 :root:not(:lang(en)) :is(.cell-title, .cell-subtitle, .cell-value, .section-header, .gift-card-unit, .gift-card-saving, .pack-count, .limits-row) {
   -webkit-hyphens: auto;
   hyphens: auto;
 }
 
-/* The glyph's stroke ends 8 px inside its box, so the box overhangs the padding by 8. */
+:root:not(:lang(en)) .cell--feature .cell-title {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+
+:root:lang(ko) {
+  word-break: keep-all;
+}
+
 .cell-chevron {
   width: 24px;
   height: 24px;
@@ -402,7 +370,6 @@
   opacity: 0.45;
 }
 
-/* Pressed states (design §3): iOS flashes and fades on release, Android on press, desktop hovers. */
 .is-tappable {
   cursor: pointer;
 }
@@ -433,7 +400,6 @@
   outline-offset: -2px;
 }
 
-/* Radio cells use a real input; the check reflects it. */
 .cell-input {
   position: absolute;
   opacity: 0;
@@ -478,7 +444,6 @@
   outline-offset: 2px;
 }
 
-/* iOS draws a 22 px radio (PremiumOptionComponent.swift): scaled inside the 24 px box, its 1.5 px stroke kept. */
 :is(.platform-ios, .platform-desktop) .cell-check {
   --check-ring: calc(1.5px * 24 / 22);
   transform: scale(0.9167);
@@ -497,11 +462,6 @@
   opacity: 0;
 }
 
-/* A plan's lead is a designed disc, 28 px, the same on every platform, not the client's radio. At rest: a hollow
-   ring, 1.5 px with nothing inside, bright enough to read as an empty choice. Chosen: a disc in the tile's hue, lit
-   from above, springs out of the centre, the check after it; the ring stays under it, so the radio's own fill and
-   Android's dot are set aside. Transform and opacity alone, so the compositor runs it. The 4 px after the disc put
-   a plan's name on the text line of a row with an icon tile. */
 .cell--plan .cell-check,
 .cell--plan .cell-input:checked + .cell-check {
   border: 0;
@@ -548,17 +508,9 @@
   }
 }
 
-/* Plan tiles (design §11.5), one build each: 44 px of content with 10 px over and under it, one thing a line. The disc,
-   then the name over the amount charged; at the end what a buyer compares, the price per month, large, with the
-   monthly plan's price struck out before it, over its caption. Both columns are a value line over a caption line, so
-   the captions share a baseline, and a name alone stands on the centre. What recommends a plan or prices its
-   discount is not inside: it is the pill on the tile's top edge (.plan-tab). One hue a tile, shared by its value
-   and its chosen state: gold on the recommended plan (below); on the others the value is white and the choice blue.
-   Isolated, so the chosen layer lies on the tile's own surface, under its content. */
 .cell--plan {
   isolation: isolate;
-  /* A price too long to stand beside the name, in a currency of many figures, goes under it, at the tile's end: the
-     tile grows by that line and nothing overlaps or is cut. */
+
   flex-wrap: wrap;
   row-gap: var(--space-4);
   --plan-hue: var(--accent-fill);
@@ -567,22 +519,50 @@
   --plan-rate: var(--text);
 }
 
-/* Plan tiles stand 20 apart: the pill on a tile's top edge stands 12 px over the edge and 12 inside it, so it
-   clears the tile above by 8 and is nearer its own tile's name than the tile above. */
 .plans .section-body {
   gap: calc(var(--space-16) + var(--space-4));
 }
 
-/* A pill on the first plan tile stands in the room over the plans. They start 16 px lower for it, so the pill keeps
-   clear of the title or the caption over it by what a first tile with no pill keeps, 20 px or a little more.
-   Without :has() the plans keep their place and the pill stands closer to the words over it. */
 .plans .section-body:has(> .cell--plan:first-child > .plan-tab) {
   padding-top: var(--space-16);
 }
 
-/* The chosen option's tile: a white wash over the whole surface, with no hue in it, and, inside its edge, a 1.5 px
-   ring, which covers the tile's hairline: blue, or a plan tile's own hue. Both lie in one layer that fades in and
-   out in 200 ms on opacity alone; an option not chosen keeps its plain tile. */
+:is(.home--paywall, .subscription--paywall) .cell--plan {
+  --plan-radius-top: var(--island-radius);
+  --plan-radius-bottom: var(--island-radius);
+  border-radius: var(--plan-radius-top) var(--plan-radius-top) var(--plan-radius-bottom) var(--plan-radius-bottom);
+}
+
+@supports selector(:has(+ *)) {
+  :is(.home--paywall, .subscription--paywall) .cell--plan:not(.plan-emphasis--strong):has(+ .plan-lines--one:not(.plan-emphasis--strong)) {
+    --plan-radius-bottom: 0px;
+  }
+
+  :is(.home--paywall, .subscription--paywall) .cell--plan:not(.plan-emphasis--strong) + .plan-lines--one:not(.plan-emphasis--strong) {
+    --plan-radius-top: 0px;
+    margin-top: calc(-1 * (var(--space-16) + var(--space-4)));
+    box-shadow: none;
+  }
+
+  :is(.home--paywall, .subscription--paywall) .cell--plan:not(.plan-emphasis--strong) + .plan-lines--one:not(.plan-emphasis--strong)::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 0;
+    z-index: -2;
+    display: block;
+    height: auto;
+    border-radius: inherit;
+    background: none;
+    box-shadow: var(--island-shadow);
+    clip-path: inset(1px 0 0);
+    pointer-events: none;
+  }
+
+  :is(.home--paywall, .subscription--paywall) .cell--plan:not(.plan-emphasis--strong) + .plan-lines--one:not(.plan-emphasis--strong) > .plan-fill {
+    top: -1px;
+  }
+}
+
 .plan-fill,
 .plan-fill::before,
 .plan-fill::after {
@@ -614,14 +594,59 @@
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .plan-fill {
-    transition: opacity 200ms ease-out;
+.fx-ring {
+  display: none;
+}
+
+@supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
+
+  .cell--plan.plan-emphasis--strong .plan-fill.has-flow::after {
+    content: none;
+    animation: none;
+  }
+
+  .fx-ring {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    padding: 1.5px;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+    -webkit-mask-clip: content-box, border-box;
+    -webkit-mask-composite: xor;
+    mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
+  }
+
+  .cell--plan.plan-emphasis--strong .plan-fill::after {
+    padding: 1.5px;
+    background: var(--premium-flow);
+    box-shadow: none;
+    -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+    -webkit-mask-clip: content-box, border-box;
+    -webkit-mask-composite: xor;
+    mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+    mask-clip: content-box, border-box;
+    mask-composite: exclude;
   }
 }
 
-/* The left column keeps its width and the right one takes the rest, its block at the end. So a row too narrow for
-   both figures drops the struck one (.plan-rate-line), and only a value that still cannot fit squeezes the name. */
+.cell--plan.plan-emphasis--strong .plan-fill::before {
+  box-shadow:
+    -6px 0 10px -6px var(--premium-glow-1),
+    6px 0 10px -6px var(--premium-glow-3),
+    0 0 8px var(--premium-glow-2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .plan-fill {
+    transition: opacity 300ms var(--fx-in-out);
+  }
+}
+
 .cell--plan .cell-main {
   flex: 0 1 auto;
 }
@@ -632,7 +657,6 @@
   max-width: none;
 }
 
-/* The name's line is as tall as the value's, the name on its centre. */
 .cell--plan .cell-title {
   display: flex;
   align-items: center;
@@ -640,8 +664,6 @@
   font-weight: var(--fw-title);
 }
 
-/* Under the name, a caption line: the amount charged. The saving in money stays in it for screen readers only
-   (base.css): the struck price and the pill's percent say it to the eye. */
 .plan-total {
   display: flex;
   color: var(--secondary-text);
@@ -652,8 +674,6 @@
   white-space: nowrap;
 }
 
-/* The value block. Its hidden line keeps the price per month whole for screen readers; the shown one sets the
-   figures on a line and the caption under it. */
 .cell--plan .cell-trail .cell-subtitle {
   display: block;
 }
@@ -663,9 +683,6 @@
   white-space: nowrap;
 }
 
-/* The figures' line is exactly one value line tall and laid from its end: the value first, the struck price before
-   it. Where the row cannot hold both, the struck price wraps to a second line, which the height cuts off, so it
-   drops out and nothing overlaps. */
 .plan-rate-line {
   display: flex;
   flex-flow: row-reverse wrap;
@@ -675,21 +692,16 @@
   overflow: hidden;
 }
 
-/* The price per month is the row's value (design §11.4): large and tabular, in the tile's hue or white. Bold on
-   every platform, also where the platform's title weight is lighter: it is what a buyer reads first. */
 .plan-rate {
   color: var(--plan-rate);
   font-size: var(--fs-value);
   font-weight: 700;
   line-height: var(--lh-value);
   letter-spacing: -0.02em;
-  /* A price never breaks, whatever spaces its currency sets in it. */
+
   white-space: nowrap;
 }
 
-/* The monthly plan's price, struck out by a bar of its own and not by the type: 2 px with round ends, tilted, 2 px
-   longer than the figure on both sides, which the padding makes room for inside the line. A size under the body on
-   the value's baseline: it reads at a glance and stays plainly second to the value. */
 .plan-was {
   position: relative;
   order: 1;
@@ -712,10 +724,6 @@
   transform: rotate(-8deg);
 }
 
-/* A plan with no discount has no amount line, no struck price and no pill, so its tile is one line and as tall as
-   that line: the name, and at the end the value, both on the value's baseline, the disc on the centre. The value
-   stands in the other tiles' value column, so its caption is not shown: the plan's own name already says it. The
-   server marks that tile (plan-lines--one). */
 .cell--plan.plan-lines--one {
   align-items: baseline;
 }
@@ -737,8 +745,61 @@
   display: none;
 }
 
-/* The card the server prints until it prints the tile above: the amount charged is the value, at the end over the
-   saving, and the percent is a green pill after the name. */
+:is(.home--paywall, .subscription--paywall, .commerce--gift) .cell--plan.plan-lines--one {
+  align-items: center;
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  :is(.home--paywall, .subscription--paywall, .commerce--gift) .plan-lines--one :is(.plan-title, .plan-rate) {
+    text-box: trim-both cap alphabetic;
+  }
+
+  :is(.home--paywall, .subscription--paywall, .commerce--gift) .plan-lines--one .plan-rate-line {
+    align-items: center;
+  }
+}
+
+@supports (top: 1cap) {
+  .cell--plan > .cell-main:has(> .cell-title ~ :is(.plan-total, .plan-saving)) {
+    min-height: calc(var(--fs-value) * var(--lh-value) + var(--fs-small) * var(--lh-small));
+  }
+
+  .cell--plan > .cell-main > .cell-title:has(~ :is(.plan-total, .plan-saving)) {
+    margin-top: calc(0.5cap - 0.5 * var(--fs-value) * var(--lh-value));
+  }
+
+  .cell--plan > .cell-main > .cell-title ~ :is(.plan-total, .plan-saving) {
+    margin-bottom: calc(0.5cap - 0.5lh);
+  }
+
+  .cell--plan:not(.plan-lines--one) > .cell-trail:has(.plan-month > .plan-rate-line) {
+    min-height: calc(var(--fs-value) * var(--lh-value));
+  }
+
+  .cell--plan:not(.plan-lines--one) > .cell-trail:has(.plan-unit) {
+    min-height: calc(var(--fs-value) * var(--lh-value) + var(--fs-small) * var(--lh-small));
+  }
+
+  .cell--plan:not(.plan-lines--one) .plan-month > .plan-rate-line {
+    font-size: var(--fs-value);
+    margin-top: calc(0.5cap - 0.5 * var(--fs-value) * var(--lh-value));
+  }
+
+  .cell--plan:not(.plan-lines--one) .plan-month > .plan-rate-line:last-child {
+    margin-bottom: calc(0.5cap - 0.5 * var(--fs-value) * var(--lh-value));
+  }
+
+  .cell--plan:not(.plan-lines--one) .plan-month:has(> .plan-unit) {
+    margin-bottom: calc(0.5cap - 0.5lh);
+  }
+}
+
+@supports (text-box: trim-both cap alphabetic) {
+  .cell--plan > .cell-main > .cell-title:has(~ :is(.plan-total, .plan-saving)) > .plan-title {
+    text-box: trim-both cap alphabetic;
+  }
+}
+
 .plan-amounts {
   display: flex;
   flex-direction: column;
@@ -767,23 +828,34 @@
   white-space: nowrap;
 }
 
-/* Plan emphasis (design §11.5, experiment plan_emphasis). Strong, Best Value, is the recommendation, and gold says
-   so: on a plan tile the pill on its edge, the value and, when chosen, the ring and the disc, whose check
-   takes the ink that reads on gold. Unchosen it keeps the plain hairline. Any other position: relative card that
-   sets its colour with background-color can take the class (gift durations, packs) and carries the tab alone. The
-   tier classes beside it (plan-tier--N) colour nothing. */
 .plan-emphasis--strong {
   isolation: isolate;
 }
 
 .cell--plan.plan-emphasis--strong {
-  --plan-hue: var(--value-gold);
-  --plan-disc: var(--disc-gold);
-  --plan-check: var(--gold-ink);
-  --plan-rate: var(--value-gold);
+  --plan-hue: var(--premium-3);
+  --plan-disc: var(--disc-premium);
+  --plan-rate: var(--premium-3);
 }
 
-/* The saving is the price's caption, in green. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .cell--plan.plan-emphasis--strong .plan-rate:not(.fx-drum-copy) {
+    padding-inline: 0.1em;
+    margin-inline: -0.1em;
+    background: var(--title-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  .cell--plan.plan-emphasis--strong .plan-rate:not(.fx-drum-copy) {
+    background: none;
+    -webkit-text-fill-color: currentcolor;
+  }
+}
+
 .plan-saving {
   color: var(--saving-ink);
   font-size: var(--fs-small);
@@ -791,10 +863,6 @@
   line-height: var(--lh-small-wrap);
 }
 
-/* Best Value tab: a sparkle and the label in a solid pill, 12/16, centred on the card's top edge at its end side; the
-   line's height holds with the sparkle alone too (gift cards). The sparkle is drawn here, not in the translated
-   label. Placed absolutely, so the card's content does not move; any position: relative card with its own stacking
-   context can host it. */
 .plan-tab {
   position: absolute;
   top: calc(var(--fs-tab) * var(--lh-tab) / -2);
@@ -814,17 +882,12 @@
   pointer-events: none;
 }
 
-/* On a plan tile the tab is a pill a full pill tall on the middle of the top edge, so the edge runs through the
-   middle of its words, where the minus of a percent is; its start is on the line the names start on, after the
-   disc, and the tile's end holds the price alone. Opaque, so it covers the chosen ring under it. Best Value's is
-   gold under the gold's ink and also holds the percent saved, after a thin divider; a discount alone is the blue
-   pill with its percent. Both are flat: one solid colour, no light on the edge. */
 .cell--plan > .plan-tab {
   top: calc(var(--fs-badge) * var(--lh-pill) / -2);
   inset-inline: calc(2 * var(--space-16) + 28px) auto;
   height: calc(var(--fs-badge) * var(--lh-pill));
-  background: var(--value-gold);
-  color: var(--gold-ink);
+  background: var(--premium-fill);
+  color: var(--button-text);
 }
 
 .cell--plan > .plan-tab--save {
@@ -832,7 +895,6 @@
   color: var(--pill-ink);
 }
 
-/* The divider: 8 px after the label and 8 px before the percent, 12 px tall in the ink at 30%. */
 .plan-tab-label + .badge {
   position: relative;
   margin-inline-start: var(--space-4);
@@ -850,22 +912,21 @@
   opacity: 0.3;
 }
 
-/* The label stands in the pill's middle by its capitals, where the engine can cut the line down to them: by the
-   line's own box a face with a tall ascent, Segoe or Roboto, sets it a pixel low. */
 @supports (text-box: trim-both cap alphabetic) {
   .plan-tab-label,
   .plan-tab > .badge {
     text-box: trim-both cap alphabetic;
   }
 
-  /* A word mostly of small letters, "Popular", looks low when its one capital is in the middle: half a pixel up
-     sets the middle between the capital's and the small letters'. */
   .plan-tab-label {
     margin-top: -1px;
   }
+
+  html[dir='rtl'] .plan-tab-label {
+    margin-top: 0;
+  }
 }
 
-/* The 10 px glyph in a box 12 px tall, centred in the 16 px line, so the box keeps to the 4 px grid. */
 .plan-tab-spark {
   flex: none;
   width: 10px;
@@ -875,7 +936,6 @@
   mask: url(../img/premiumbot/ui-sparkle.svg) center / 10px 10px no-repeat;
 }
 
-/* Hero */
 .hero {
   display: flex;
   flex-direction: column;
@@ -884,7 +944,6 @@
   text-align: center;
 }
 
-/* Hero rhythm (design §11.3): 24 px under the header with the screen's 16, the mark, 16, title, 8, subtitle, 32. */
 .hero-media {
   position: relative;
   margin-bottom: var(--space-16);
@@ -899,8 +958,6 @@
   text-wrap: balance;
 }
 
-/* The title is a screen's one coloured text: its star's gradient cut to its glyphs, with a soft glow of the same
-   colours. Where the cut is missing it keeps its plain colour. */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .hero-title {
     background: var(--title-gradient);
@@ -925,7 +982,6 @@
   display: none;
 }
 
-/* Emphasis inside subtitles is semibold in the text colour, over the caption grey of the rest. */
 :is(.hero-subtitle, .result-text) b {
   color: var(--text);
   font-weight: var(--fw-strong);
@@ -939,7 +995,6 @@
   line-height: var(--lh-title);
 }
 
-/* Lottie */
 .lottie {
   position: relative;
   display: block;
@@ -954,7 +1009,6 @@
   border-radius: 50%;
 }
 
-/* No disc behind it (design §11.7): the glyph itself takes the animation's colour. */
 .lottie-fallback {
   position: absolute;
   inset: 16%;
@@ -972,10 +1026,6 @@
   display: none;
 }
 
-/* Banner: a glass tile, 16 px of padding all round, with white words centred on an icon tile. The icon tile carries
-   the banner's one hue, the strike's red for an error, and is built as .icon-tile is: the colour, the sheen over it,
-   the rim, a white glyph on the 30 px face. Its words are the tile's own point in 15/20; under a title they step down
-   to the secondary ink (src/ui/components/banner.ts splitLead). */
 .banner {
   --banner-hue: var(--accent-fill);
   position: relative;
@@ -1033,8 +1083,6 @@ button.banner {
   mix-blend-mode: overlay;
 }
 
-/* The glyph's box is the tile's face, so its mask is centred on the tile. Its ring is 20 px across: ui-warning's
-   spans 21.9 of its 28 units, ui-info's 21.33 of 30. */
 .banner-icon {
   position: absolute;
   z-index: 1;
@@ -1082,7 +1130,6 @@ button.banner {
   font-weight: var(--fw-caption);
 }
 
-/* Avatars: photo or initials on the Telegram peer palette (AvatarNode.swift gradientColors). */
 .avatar {
   display: inline-grid;
   place-items: center;
@@ -1106,7 +1153,6 @@ button.banner {
   object-fit: cover;
 }
 
-/* Text area: auto-growing, four lines minimum. */
 .field {
   display: block;
   padding: var(--space-12) var(--space-16);
@@ -1131,7 +1177,6 @@ button.banner {
   opacity: 1;
 }
 
-/* Underline and outline are drawn as inset shadows: they take no room and focus moves nothing. */
 .platform-android .field textarea {
   padding-bottom: var(--space-8);
   box-shadow: inset 0 -1px 0 var(--separator);
@@ -1151,11 +1196,6 @@ button.banner {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.fx-snap .cell-busy {
-  animation: none;
-}
-
-/* Toast: top of the screen, one at a time. */
 .toast-region {
   position: fixed;
   top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + var(--space-8));
@@ -1202,7 +1242,6 @@ button.banner {
   }
 }
 
-/* Result layout: the hero's rhythm (design §11.3) with the 120 px mark. */
 .result {
   display: flex;
   flex-direction: column;
@@ -1215,9 +1254,6 @@ button.banner {
   margin-bottom: var(--space-16);
 }
 
-/* Stars */
-/* Inline amounts sit on the 20 px line: a 20 px glyph, top-aligned so the line box does not grow. The glyphs are
-   Telegram's shaded stars (Premium/Stars/StarSmall and StarLarge, in colour), not a tinted mask. */
 .stars {
   display: inline-flex;
   align-items: center;
@@ -1234,13 +1270,11 @@ button.banner {
   mask: none;
 }
 
-/* An amount of Stars as a row's value takes the gold of its icon: one hue a row. */
 .cell-value > .stars {
   color: var(--value-gold);
   font-weight: var(--fw-title);
 }
 
-/* The balance: rounded numerals (StarsBalanceComponent.swift, 48 rounded semibold). */
 .stars--big {
   font-family: var(--font-rounded);
   font-size: var(--fs-big);
@@ -1260,12 +1294,6 @@ button.banner {
   height: 32px;
 }
 
-/* Tier clusters, generateStarsIcon (StarsPurchaseScreen.swift): StarLarge in front, drawn 1.5 px over its 20 px box;
-   each next star painted over the last, 3 px less a device pixel further right (3 px for the first), in the tier
-   gradient, cut as Telegram cuts it (star-part.svg, tools/star-part.ts): what lies under a 1 px larger copy 2 px to
-   its left, and its left half below the top 4 px. Telegram counts in device pixels (UIScreenPixel), so each step lands
-   on one: --star-px is the screen's pixel. One file per star: composited mask layers render soft and uneven in
-   WebKit. The cut is transparent, so a cluster reads on any surface. */
 .star-cluster {
   --star-px: 1px;
   position: relative;
@@ -1307,4 +1335,3 @@ button.banner {
   height: calc(22px - 2 * var(--star-px));
   background: url(../img/premiumbot/star-part.svg) 0 0 / 100% 100% no-repeat;
 }
-

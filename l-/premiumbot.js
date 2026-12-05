@@ -1,18 +1,16 @@
-/* Premium Bot Mini App: plain classic JavaScript, no build step. */
-/* The site's loader may run this file again in a document that already has it: the first run stays. */
 window.PremiumApp = window.PremiumApp || (function() {
   'use strict';
 
   var POLL_INTERVAL = 1500;
   var POLL_TIMEOUT = 120000;
   var INVOICE_TIMEOUT = 600000;
-  // How long a client other than Android may stay silent on a chat request before the bot is offered in the page.
+
   var PICKER_QUIET = 4000;
   var INVOICE_GRACE = 2000;
   var PRICE_STEPS = ['', 'price-sides', 'price-type', 'price-lines'];
-  // Layout rounds to 1/64 px: an overhang below this is a fit.
+
   var FIT_SLACK = 0.01;
-  // The page prints these on .screen as data-t-<name> in its own language; the English stands in until it does.
+
   var TEXTS = {
     'pay-failed': 'Payment didn’t go through. Try again or use another card.',
     'pay-open': 'Couldn’t start the payment. Try again.',
@@ -33,6 +31,10 @@ window.PremiumApp = window.PremiumApp || (function() {
   var ctaCopy = null;
   var pageColors = null;
   var colorFrame = 0;
+  var colorTimer = 0;
+  var colorSent = 0;
+  var pageScroll = 0;
+  var stageWatch = null;
   var toastTimer = 0;
   var liveTimer = 0;
   var pressed = null;
@@ -73,15 +75,13 @@ window.PremiumApp = window.PremiumApp || (function() {
     return result;
   }
 
-  // ===== Theme and platform classes on <html> =====
-
   function applyBridgeClasses() {
     var app = webApp();
     var root = document.documentElement;
     if (!app) {
       return;
     }
-    // Night only: the app paints its own palette, whatever scheme the client is in.
+
     root.classList.add('theme-dark');
     root.classList.remove('theme-light');
     var stages = document.querySelectorAll('.fx-light__stage, .fx-stage');
@@ -100,13 +100,11 @@ window.PremiumApp = window.PremiumApp || (function() {
     matchPageColors();
   }
 
-  // ===== Native header, background and bottom bar in the page's colours =====
-
   function toHex(color) {
     var parts = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(color);
     var scale = 1;
     if (!parts) {
-      // WebKit computes a color-mix() to color(srgb r g b), each from 0 to 1.
+
       parts = /^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(color);
       scale = 255;
     }
@@ -121,7 +119,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     return hex;
   }
 
-  // The colour a custom property holds where `element` sits, as #rrggbb; '' where the engine computes it to nothing.
   function cssColor(element, property) {
     var probe = document.createElement('i');
     probe.style.color = 'var(' + property + ')';
@@ -148,7 +145,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (!app || !screen) {
       return;
     }
-    // A screen that opens on a stage starts in the stage's top colour and runs down to the page's.
+
     var stage = document.querySelector('.fx-light__stage, .fx-stage');
     var page = cssColor(stage || screen, '--page');
     if (!page) {
@@ -158,8 +155,23 @@ window.PremiumApp = window.PremiumApp || (function() {
       page: page,
       top: (stage && cssColor(stage, '--fx-top')) || page,
       stage: stage,
+      height: stage ? stage.offsetHeight : 0,
       header: ''
     };
+
+    pageScroll = window.pageYOffset || 0;
+    if (stageWatch) {
+      stageWatch.disconnect();
+      stageWatch = null;
+    }
+    if (stage && typeof ResizeObserver === 'function') {
+      stageWatch = new ResizeObserver(function() {
+        if (pageColors && pageColors.stage === stage) {
+          pageColors.height = stage.offsetHeight;
+        }
+      });
+      stageWatch.observe(stage);
+    }
     try {
       app.setBackgroundColor(page);
       if (app.setBottomBarColor && app.isVersionAtLeast('7.10')) {
@@ -169,34 +181,46 @@ window.PremiumApp = window.PremiumApp || (function() {
     matchHeaderColor();
   }
 
-  // The header keeps the colour of the row under it while the stage scrolls away.
+  var HEADER_GAP_MS = 200;
+
   function matchHeaderColor() {
     var app = webApp();
     colorFrame = 0;
     if (!app || !pageColors || !app.setHeaderColor) {
       return;
     }
-    var height = pageColors.stage ? pageColors.stage.offsetHeight : 0;
-    var passed = height > 0 ? Math.max(0, Math.min(1, (window.pageYOffset || 0) / height)) : 1;
+    var height = pageColors.height;
+    var passed = app.isFullscreen ? 0 : height > 0 ? Math.max(0, Math.min(1, pageScroll / height)) : 1;
     var color = mixHex(pageColors.top, pageColors.page, passed);
     if (color === pageColors.header) {
       return;
     }
+
+    var wait = pageColors.header ? colorSent + HEADER_GAP_MS - Date.now() : 0;
+    if (wait > 0) {
+      if (!colorTimer) {
+        colorTimer = setTimeout(function() {
+          colorTimer = 0;
+          matchHeaderColor();
+        }, wait);
+      }
+      return;
+    }
+    colorSent = Date.now();
     pageColors.header = color;
     try {
-      // Before 6.9 the header takes a theme key only.
+
       app.setHeaderColor(app.isVersionAtLeast('6.9') ? color : 'bg_color');
     } catch (error) {}
   }
 
   function onPageScroll() {
+    pageScroll = window.pageYOffset || 0;
     if (!colorFrame) {
       colorFrame = requestAnimationFrame(matchHeaderColor);
     }
     piecesSoon();
   }
-
-  // ===== Toasts and the banner =====
 
   function showMessage(message, isError) {
     var region = document.querySelector('.toast-region');
@@ -217,7 +241,7 @@ window.PremiumApp = window.PremiumApp || (function() {
       }, 3400);
     }
     if (live) {
-      // A live region stays silent when its text does not change: it was cleared above and is set a beat later.
+
       liveTimer = setTimeout(function() {
         live.textContent = message;
       }, 50);
@@ -242,15 +266,12 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // Icons are masks whose address the page prints inline: another icon's address gives this one's.
   function iconUrl(name) {
     var sample = document.querySelector('.icon[data-icon][style*="--icon"]');
     var value = sample ? sample.style.getPropertyValue('--icon') : '';
     return value ? value.replace(/[^\/'"()]+\.svg/, name + '.svg') : 'url("/img/premiumbot/' + name + '.svg")';
   }
 
-  // An error that stays until the next attempt. A banner never sits above a stage: it tops the sheet over the
-  // stage, or follows a stage that has no sheet. An empty message clears it.
   function showBanner(message) {
     var slot = document.querySelector('.screen-banner');
     if (!slot) {
@@ -289,7 +310,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     banner.appendChild(mark);
     banner.appendChild(body);
     slot.appendChild(banner);
-    // Into view: to the very top when it shows from there, so the stage stays in sight.
+
     var box = banner.getBoundingClientRect();
     var top = box.top + window.pageYOffset;
     var target = top + box.height <= window.innerHeight ? 0 : Math.max(0, top - 16);
@@ -298,8 +319,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
     return true;
   }
-
-  // ===== Haptics =====
 
   function haptic(method, value) {
     var app = webApp();
@@ -318,8 +337,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     haptic('notificationOccurred', type);
   }
 
-  // Every tap is felt once: light for rows, buttons and links, medium for the pay button. A choice ticks when it
-  // changes, so its label is left to the change handlers.
   function onTapHaptic(event) {
     var target = event.target && event.target.closest ? event.target.closest('[data-haptic], button, a[href], .is-tappable') : null;
     if (!target || target.tagName === 'LABEL' ||
@@ -333,8 +350,6 @@ window.PremiumApp = window.PremiumApp || (function() {
       haptic('impactOccurred', kind);
     }
   }
-
-  // ===== Links that leave the app go through Telegram =====
 
   function onLinkClick(event) {
     var app = webApp();
@@ -351,8 +366,6 @@ window.PremiumApp = window.PremiumApp || (function() {
       event.preventDefault();
     } catch (error) {}
   }
-
-  // ===== Native MainButton =====
 
   function mainButtonAvailable() {
     var app = webApp();
@@ -387,7 +400,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     return button.querySelector('.cta-label') || button;
   }
 
-  // The label shows its whole text. One the button would cut gives way to the short text, where the page has one.
   function ctaFit() {
     var button = ctaButton();
     if (!button || !ctaCopy) {
@@ -421,13 +433,13 @@ window.PremiumApp = window.PremiumApp || (function() {
       return false;
     }
     button.setAttribute('aria-disabled', ctaCurrentUrl() ? 'false' : 'true');
-    // The pill is lit while the page is.
+
     button.classList.add('is-lit');
     return true;
   }
 
   function resultButtonInit() {
-    // Playgrounds pin the fake result route here; production takes location.
+
     var pathname = window.PMA_RESULT_PATH || window.location.pathname;
     if (pathname.indexOf('/premiumbot/result/') !== 0) {
       return;
@@ -437,8 +449,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     var done = function() {
       openPage('/premiumbot');
     };
-    // A result ends in the page's own bar and button, as every other screen does, so no screen ends in a button of
-    // another kind. A client's native button is put away.
+
     if (mainButtonAvailable()) {
       webApp().MainButton.hide();
     }
@@ -464,20 +475,18 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // ===== Invoices =====
-
   function setButtonBusy(button, busy) {
     if (!button) {
       return;
     }
-    // Busy, not disabled: the button keeps its look and its focus, and assistive tech hears why it does not answer.
+
     button.setAttribute('aria-busy', busy ? 'true' : 'false');
     button.classList.toggle('is-busy', !!busy);
     var trail = button.classList.contains('cell') ? button.querySelector('.cell-trail') : null;
     if (!trail) {
       return;
     }
-    // In a row the spinner takes the place of what the row ends with.
+
     var spinner = trail.querySelector('.cell-busy');
     if (!spinner && busy) {
       spinner = document.createElement('span');
@@ -528,8 +537,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     invoice = null;
   }
 
-  // The client has not answered and still holds the invoice open: it would refuse to open the same one again, so
-  // the next try for it goes by its link.
   function giveUpInvoice() {
     if (invoice) {
       unanswered[invoice.url] = true;
@@ -537,17 +544,12 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // iOS sends no answer for an invoice it cannot load. Its checkout covers the page while it shows, so a tap on the
-  // page after the grace time means that no checkout is up.
   function noteInvoiceTap() {
     if (invoice && Date.now() - invoice.openedAt >= INVOICE_GRACE) {
       giveUpInvoice();
     }
   }
 
-  // A button may name a second way for when its invoice gives no payment (data-fallback-url): a link the client opens,
-  // such as the bot's own flow. It is taken where the invoice cannot be opened and where the payment fails; a
-  // payment the user closes is his choice and leads nowhere.
   function invoiceFallback(button) {
     var app = webApp();
     var link = button ? button.getAttribute('data-fallback-url') : '';
@@ -594,11 +596,11 @@ window.PremiumApp = window.PremiumApp || (function() {
         if (invoice === current) {
           releaseInvoice();
         }
-        // The answer can come after the page that asked has gone.
+
         if (current.page !== pageToken) {
           return;
         }
-        // A status this script does not know may hide a payment, as 'pending' does: only the server can tell.
+
         if (status !== 'paid' && status !== 'failed' && status !== 'cancelled') {
           status = 'pending';
         }
@@ -622,8 +624,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // ===== Plan and gift-card selection (radio -> CTA) =====
-
   function planApply(input) {
     var url = input.getAttribute('data-invoice-url');
     var text = input.getAttribute('data-cta-text');
@@ -632,7 +632,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // A reload or a step back can restore another radio than the one the server checked.
   function planSync() {
     var input = document.querySelector('.js-plan-option:checked');
     if (input) {
@@ -640,11 +639,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // Gift prices no longer need inside-card fitting: the plan cell layout holds them.
-
-  // ===== Giveaway matrix (duration or amount, then winners -> option) =====
-
-  // The visible prize group when the page carries both prizes (3.8, one-page switch); the lone matrix otherwise.
   function giveawayActive() {
     var both = document.querySelector('[data-prize-both]');
     return both ? both.querySelector('.gw-prize[data-prize="' + both.getAttribute('data-prize-both') + '"]') : null;
@@ -686,7 +680,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     return input ? input.value : '';
   }
 
-  // The records of one duration (Premium) or one amount (Stars), by winners count.
   function giveawayUsersFor(records, flow, dur) {
     var users = {};
     for (var i = 0; i < records.length; i++) {
@@ -698,8 +691,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     return users;
   }
 
-  // The winners count a duration or an amount takes: the current one where it offers it, else the one the server
-  // checked, else its first.
   function giveawayUsersChoice(offered, inputs, current) {
     var choice = '';
     for (var i = 0; i < inputs.length; i++) {
@@ -721,13 +712,32 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (record) {
       text = text.split('{users}').join(record.users)
         .split('{boosts}').join(record.boosts)
-        .split('{price}').join(record.price)
+        .split('{price}').join(rightToLeft(document.documentElement) ? isolateFigures(record.price) : record.price)
         .split('{stars}').join(record.stars);
     }
     return text;
   }
 
-  // Thousands grouped the way the server grouped the amounts on the page: "1,000" or "1 000".
+  function giveawayTemplate(matrix, name, record) {
+    var template = matrix.getAttribute('data-tpl-' + name) || '';
+    if (!record || !/\{(users|boosts|stars)\*\}/.test(template)) {
+      return template;
+    }
+    var app = webApp();
+    var user = app && app.initDataUnsafe ? app.initDataUnsafe.user : null;
+    var lang = document.documentElement.lang || (user && user.language_code);
+    var rules = null;
+    try {
+      rules = lang && window.Intl && Intl.PluralRules ? new Intl.PluralRules(lang) : null;
+    } catch (error) {}
+    return template.replace(/\{(users|boosts|stars)\*\}/g, function(token, count) {
+      var number = parseInt(String(record[count]).replace(/\D/g, ''), 10);
+      var category = rules && !isNaN(number) ? rules.select(number) : 'other';
+      return matrix.getAttribute('data-tpl-n-' + count + '-' + category) ||
+        matrix.getAttribute('data-tpl-n-' + count + '-other') || '{' + count + '}';
+    });
+  }
+
   function giveawayNumber(value, inputs) {
     var group = '';
     for (var i = 0; i < inputs.length && !group; i++) {
@@ -759,7 +769,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (!giveawayChecked('dur') && durInputs.length) {
       durInputs[0].checked = true;
     }
-    // The duration or the amount leads: winners are offered for it alone, so a winners tap never changes it.
+
     var offered = giveawayUsersFor(records, flow, giveawayChecked('dur'));
     var users = giveawayUsersChoice(offered, userInputs, giveawayChecked('users'));
     var choices = 0;
@@ -773,7 +783,7 @@ window.PremiumApp = window.PremiumApp || (function() {
       userInputs[i].checked = userInputs[i].value === users;
       choices += has ? 1 : 0;
     }
-    // One count is no choice: the island states it as a plain row in place of the chips.
+
     var single = choices < 2;
     var chipRow = userInputs.length ? userInputs[0].closest('.chips') : null;
     if (chipRow) {
@@ -781,19 +791,19 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
     for (i = 0; i < durInputs.length; i++) {
       var value = durInputs[i].value;
-      // A row shows what choosing it gives: the current winners where it offers them, else its own.
+
       var rowOffered = giveawayUsersFor(records, flow, value);
       var record = rowOffered[giveawayUsersChoice(rowOffered, userInputs, users)];
       giveawayWrite(scope.querySelectorAll('.js-gw-dur-price[data-dur="' + value + '"]'), record ? record.price : '');
-      giveawayWrite(scope.querySelectorAll('.js-gw-dur-boosts[data-dur="' + value + '"]'), record ? giveawayFill(matrix.getAttribute('data-tpl-boosts') || '', record) : '');
+      giveawayWrite(scope.querySelectorAll('.js-gw-dur-boosts[data-dur="' + value + '"]'), record ? giveawayFill(giveawayTemplate(matrix, 'boosts', record), record) : '');
     }
     var picked = offered[users];
     var footer = scope.querySelector('.js-gw-footer');
     if (footer) {
-      var line = picked ? picked.footerText || giveawayFill(matrix.getAttribute('data-tpl-footer') || '', picked) : '';
+      var line = picked ? picked.footerText || giveawayFill(giveawayTemplate(matrix, 'footer', picked), picked) : '';
       var each = picked ? matrix.getAttribute('data-tpl-each') : '';
       var share = each ? Math.floor(picked.stars / picked.users) : 0;
-      var shareText = share > 0 ? each.split('{stars}').join(giveawayNumber(share, durInputs)) : '';
+      var shareText = share > 0 ? giveawayTemplate(matrix, 'each', {stars: share}).split('{stars}').join(giveawayNumber(share, durInputs)) : '';
       giveawayFixedRow(chipRow ? chipRow.parentNode : null, single ? line : '', shareText);
       footer.textContent = single ? '' : line + (shareText ? ' · ' + shareText : '');
       footer.hidden = single;
@@ -802,7 +812,7 @@ window.PremiumApp = window.PremiumApp || (function() {
       ctaUpdate(giveawayFill(matrix.getAttribute('data-tpl-cta') || '', picked) || picked.ctaText, picked.url);
       return;
     }
-    // No option for this pair: the button must not keep the last one's invoice.
+
     var button = ctaButton();
     if (button) {
       button.setAttribute('data-invoice-url', '');
@@ -810,7 +820,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // The lone winners count as a row of facts: the count, and each winner's share when the prize is Stars.
   function giveawayFixedRow(island, title, value) {
     if (!island) {
       return;
@@ -833,9 +842,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     row.querySelector('.cell-value').textContent = value;
   }
 
-  // ===== Peer picker (native request through the existing web methods) =====
-
-  // Each step of a pick, the request, the native picker and the polling, gets this long.
   function pickerWatch(handler) {
     clearTimeout(picker.watch);
     picker.watch = setTimeout(handler, POLL_TIMEOUT);
@@ -889,7 +895,7 @@ window.PremiumApp = window.PremiumApp || (function() {
         openPage(url);
         return;
       }
-      // Any other error may pass with the next check; the watch ends the wait.
+
       schedulePoll();
     });
   }
@@ -899,16 +905,14 @@ window.PremiumApp = window.PremiumApp || (function() {
       return;
     }
     var current = picker;
-    // A client that does not implement the request never answers it: the row is freed and the bot offered. An
-    // answer that still comes, after a long pick, is taken.
+
     pickerWatch(function() {
       silentPicker = true;
       setButtonBusy(current.button, false);
       fallbackToBot(current.flow, current.button);
     });
     if (webApp().platform !== 'android') {
-      // Only Android is known to answer. Elsewhere a picker may be open over the page by now, so nothing may open
-      // over it: after a short silence the bot is offered in the page, under the row.
+
       current.quiet = setTimeout(function() {
         if (picker !== current || current.cancelled) {
           return;
@@ -929,12 +933,12 @@ window.PremiumApp = window.PremiumApp || (function() {
           return;
         }
         if (!sent) {
-          // A dismissed picker is the user's own cancel: nothing to say.
+
           stopPicker();
           return;
         }
         setButtonBusy(current.button, true);
-        // The time to share the choice starts now, not when the picker opened.
+
         pickerWatch(failPicker);
         schedulePoll();
       });
@@ -949,7 +953,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (!app) {
       return;
     }
-    // A client that stayed silent on this page is not asked twice.
+
     if (!app.isVersionAtLeast('9.6') || silentPicker) {
       fallbackToBot(flow, button);
       return;
@@ -988,7 +992,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     });
   }
 
-  // Where the bot continues a flow: its start link for gifts, a command to send for the others.
   function botTarget(flow) {
     var username = window.Aj && Aj.state && Aj.state.botUsername ? Aj.state.botUsername : 'PremiumBot';
     var commands = {
@@ -1004,7 +1007,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     };
   }
 
-  // The bot's flow as a line and a link under the row. False where the page has no place for it.
   function offerBotInPage(flow, button) {
     var app = webApp();
     var container = button ? button.closest('.pm-picker') : null;
@@ -1018,7 +1020,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (status) {
       status.textContent = target.command ? scriptText('bot-text', target.values) : '';
     }
-    // One link, however many taps.
+
     if (legacy.firstChild) {
       return true;
     }
@@ -1081,7 +1083,7 @@ window.PremiumApp = window.PremiumApp || (function() {
           }
         });
       } catch (error) {
-        // A popup that is up already is the answer; one the client refuses leaves the bot itself.
+
         if (error.message !== 'WebAppPopupOpened') {
           openBot();
         }
@@ -1093,13 +1095,10 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // ===== Show-more packs =====
-
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  // New content rises in a beat apart; its natural style is the final state.
   function rise(element, index) {
     if (!element.animate) {
       return;
@@ -1121,13 +1120,11 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
     button.setAttribute('aria-expanded', 'true');
     button.hidden = true;
-    // The button goes, so the focus moves on to the first pack it revealed.
+
     if (extras.length) {
       extras[0].focus({preventScroll: true});
     }
   }
-
-  // ===== Press effect =====
 
   function releasePress() {
     if (pressed) {
@@ -1148,19 +1145,61 @@ window.PremiumApp = window.PremiumApp || (function() {
       }
       return;
     }
-    // The pointer leaving a child, or a child losing the focus, is not the pressed element letting go.
+
     if ((type !== 'pointerleave' && type !== 'blur') || event.target === pressed) {
       releasePress();
     }
   }
 
-  // ===== Dates: the server prints them in UTC, the device shows its own day =====
+  function rightToLeft(node) {
+    return !!window.getComputedStyle && window.getComputedStyle(node).direction === 'rtl';
+  }
+
+  function isolateFigures(text) {
+    return text.replace(/[−+]?[$€£¥₹]?\d(?:[\d.,]*\d)?%?/g, function(figure, at) {
+      return /[−+$€£¥₹%]/.test(figure) && text.charAt(at - 1) !== '⁦' ? '⁦' + figure + '⁩' : figure;
+    });
+  }
+
+  function isolatePageFigures() {
+    var boxes = document.querySelectorAll('.badge, .plan-saving, .hero-title, .hero-subtitle');
+    for (var i = 0; i < boxes.length; i++) {
+      if (!rightToLeft(boxes[i])) {
+        continue;
+      }
+      var walker = document.createTreeWalker(boxes[i], NodeFilter.SHOW_TEXT, null, false);
+      for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+        var text = isolateFigures(node.data);
+        if (text !== node.data) {
+          node.data = text;
+        }
+      }
+    }
+  }
+
+  function dateFormat(lang) {
+    var options = {day: 'numeric', month: 'long', year: 'numeric', calendar: 'gregory', numberingSystem: 'latn'};
+    var tags = [lang + '-u-ca-gregory-nu-latn', lang];
+    for (var i = 0; i < tags.length; i++) {
+      try {
+        var format = new Intl.DateTimeFormat(tags[i], options);
+        var resolved = format.resolvedOptions();
+        if (resolved.calendar === 'gregory' && resolved.numberingSystem === 'latn') {
+          return format;
+        }
+      } catch (error) {}
+    }
+    return null;
+  }
 
   function localizeDates() {
     var app = webApp();
     var user = app && app.initDataUnsafe ? app.initDataUnsafe.user : null;
     var lang = document.documentElement.lang || (user && user.language_code);
-    if (!lang || !window.Intl || !Intl.DateTimeFormat) {
+
+    isolatePageFigures();
+    var format = lang && window.Intl && Intl.DateTimeFormat ? dateFormat(lang) : null;
+    if (!format) {
       return;
     }
     var nodes = document.querySelectorAll('time[datetime]');
@@ -1168,22 +1207,12 @@ window.PremiumApp = window.PremiumApp || (function() {
       var date = new Date(nodes[i].getAttribute('datetime'));
       if (!isNaN(date.getTime())) {
         try {
-          // No-break spaces keep a date on one line.
-          nodes[i].textContent = new Intl.DateTimeFormat(lang, {day: 'numeric', month: 'long', year: 'numeric'}).format(date).replace(/ /g, ' ');
+
+          nodes[i].textContent = format.format(date).replace(/ /g, ' ');
         } catch (error) {}
       }
     }
   }
-
-  // ===== The giveaway's two prizes as one page =====
-  // The switch between Premium and Stars is a link to the other prize's page, and the server answers it with that
-  // page. It is shown as a change of this one. At the tap the switch's capsule slides to the tapped segment. When
-  // the page arrives, the star, which is the same object, turns into the other one (premiumbot-3d.js adopt), the
-  // title's colours and the words cross-fade where they stand, and the sheet's sections and the pay bar leave along
-  // the capsule's way while the new ones arrive from the side it went to. What leaves is a layer of copies taken at
-  // the tap (prizeGhost): it outlives the page's own block, which the loader replaces. What both prizes share plays
-  // no entrance again (fx.css html.pm-swap); the classes that say so stay for the life of the page that came this
-  // way, and a page that comes any other way drops them (init).
 
   var prizeSwap = null;
   var prizeSwapComing = false;
@@ -1195,9 +1224,8 @@ window.PremiumApp = window.PremiumApp || (function() {
   var PRIZE_SLIDE_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
   var PRIZE_IN_EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 
-  // A copy of `el` as it stands on the screen, in the layer of what is leaving. Its ancestors come with it as boxless
-  // wrappers, so every rule that styles it by where it lies still does, and it is placed by its own rect. The copy
-  // has no ids and its radios are out of their groups, so the page's own stay as they are.
+  var PRIZE_MOVE_EASE = 'cubic-bezier(0.65, 0, 0.35, 1)';
+
   function prizeGhost(layer, el) {
     var rect = el ? el.getBoundingClientRect() : null;
     if (!rect || !rect.width || !rect.height) {
@@ -1224,13 +1252,10 @@ window.PremiumApp = window.PremiumApp || (function() {
     return copy;
   }
 
-  // What a section says, to tell whether the two prizes show it alike.
   function prizeSign(el) {
     return el.textContent.replace(/\s+/g, ' ').trim();
   }
 
-  // The two prizes as one page, server-loaded together: a tap on the switch's segment flips what the page
-  // shows — group, mark, words, the stage's light — with no navigation at all.
   function prizeLocalSwitch(link, both) {
     var segments = link.parentNode.querySelectorAll('.segment');
     var target = '';
@@ -1276,8 +1301,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     hapticSelection();
   }
 
-  // The sheet's sections on show, in order. With both prizes on one page a prize's own sections lie in its group,
-  // and the other prize's are out of sight.
   function prizeSections(page) {
     var all = page ? page.querySelectorAll('.fx-sheet > .section, .fx-sheet > .gw-prize > .section') : [];
     var shown = [];
@@ -1289,18 +1312,16 @@ window.PremiumApp = window.PremiumApp || (function() {
     return shown;
   }
 
-  // The first of the page's elements by `selector` that is on show.
   function prizeShown(page, selector) {
     var all = page ? page.querySelectorAll(selector) : [];
     for (var i = 0; i < all.length; i++) {
-      if (all[i].getClientRects().length) {
+      if (all[i].getClientRects().length && getComputedStyle(all[i]).visibility !== 'hidden') {
         return all[i];
       }
     }
     return null;
   }
 
-  // What was put out of sight under its copy shows again where it is still the page's own.
   function prizeUncover(swap) {
     for (var i = 0; i < swap.under.length; i++) {
       if (swap.under[i].isConnected) {
@@ -1318,7 +1339,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (swap) {
       clearTimeout(swap.timer);
       prizeUncover(swap);
-      // The sections that waited under their copies show as the copies go, in the same frame.
+
       for (var k = 0; swap.kept && k < swap.kept.length; k++) {
         swap.kept[k].style.opacity = '';
       }
@@ -1328,18 +1349,9 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // The capsule slides from the chosen segment to the tapped one inside the switch's copy, changing from the fill of
-  // the prize it leaves to the other's. It is a window over the track: the track's labels all take the ink of a
-  // segment not chosen, and the capsule holds a second row of the same labels in the ink that stands on its fill,
-  // which moves against it and so stays where the track's row is. A label changes its ink where the capsule's edge
-  // passes over it. The whole run is two transforms and one opacity, which the browser keeps going while the page
-  // under it is replaced. Both are laid out where they end and moved back to where they start, so they come to rest
-  // with no transform, drawn as the page's own switch is, and at its size. `stars` says the page being left is the
-  // Stars one.
   function prizeSlide(copy, bar, from, to, stars) {
     var real = bar.querySelectorAll('.segment-face');
-    // The tap has pressed the segment a little small, and it is still on its way back: the capsule is measured from
-    // the segments at rest, the size the page's own switch will stand at, or it would grow as it comes to rest.
+
     var held = bar.querySelectorAll('.segment');
     var h;
     for (h = 0; h < held.length; h++) {
@@ -1353,7 +1365,7 @@ window.PremiumApp = window.PremiumApp || (function() {
       held[h].style.transition = '';
     }
     var plain = getComputedStyle(real[to]).color;
-    var ink = getComputedStyle(document.documentElement).getPropertyValue(stars ? '--tone-solid-ink' : '--gold-ink').trim();
+    var ink = getComputedStyle(document.documentElement).getPropertyValue('--tone-solid-ink').trim();
     var row = copy.cloneNode(true);
     row.className = 'segmented segment-thumb-row';
     row.style.cssText = 'left: ' + (box.left - b.left) + 'px; top: ' + (box.top - b.top) + 'px; width: ' + box.width + 'px; height: ' + box.height + 'px;';
@@ -1385,14 +1397,13 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
-    // The loader that follows links listens on the document too: this one page change is made here.
+
     event.preventDefault();
     event.stopPropagation();
     if (link.classList.contains('is-active') || prizeSwap) {
       return;
     }
-    // With both prizes on the page the switch changes what the page shows. With one, it asks for the other's page.
-    // Either way the change is shown the same.
+
     var both = document.querySelector('[data-prize-both]');
     var url = link.getAttribute('href');
     var root = document.documentElement;
@@ -1445,8 +1456,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     var words = prizeGhost(layer, caption);
     var copy = prizeGhost(layer, bar);
     document.body.appendChild(layer);
-    // What was copied goes out of sight under its copy until the page has changed: a tile's glass drawn twice, one
-    // over the other, would show lighter for as long as the page takes to come.
+
     var under = [];
     var put = function(el, made) {
       if (el && made) {
@@ -1461,11 +1471,11 @@ window.PremiumApp = window.PremiumApp || (function() {
     put(heading, title);
     put(caption, words);
     if (copy) {
-      // The page's own switch, this one and the next page's, stays out of sight under its copy.
+
       root.classList.add('pm-swap-on');
       prizeSlide(copy, bar, from, to, page.classList.contains('commerce--giveaway-stars'));
     }
-    // The capsule goes towards the tapped segment, and the sheet's pieces go the other way.
+
     prizeSwap = {
       layer: layer,
       under: under,
@@ -1474,8 +1484,9 @@ window.PremiumApp = window.PremiumApp || (function() {
       paySign: pay ? prizeSign(pay) : '',
       title: title,
       words: words,
+      bar: copy,
       way: to > from ? 1 : -1,
-      // The switch's copy is sliding: the page's own switch stays out of sight under it (.pm-swap-on).
+
       on: !!copy,
       timer: setTimeout(prizeSwapDrop, 4000)
     };
@@ -1488,10 +1499,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // The other prize is in place, as a page that came or as this page's other group: what was copied leaves and what
-  // came arrives. A section that both prizes show alike does neither: its copy stands for it until the copies are
-  // dropped, and if what changed above it left it higher or lower, the copy moves there in one piece. Where the
-  // browser loaded the page as a new document there are no copies, and what came arrives alone.
   function prizeSwapRun() {
     var swap = prizeSwap;
     if (!swap || swap.ran) {
@@ -1504,6 +1511,12 @@ window.PremiumApp = window.PremiumApp || (function() {
     var i;
     var page = document.querySelector('.commerce--giveaway');
     var fresh = prizeSections(page);
+
+    var words = prizeShown(page, '.hero-subtitle');
+    var bar = page ? page.querySelector('.fx-sheet > .segmented') : null;
+    var shift = bar && swap.bar && swap.bar.parentNode ? bar.getBoundingClientRect().top - swap.bar.getBoundingClientRect().top : 0;
+    var tall = words ? words.getBoundingClientRect().height : 0;
+    var move = {duration: PRIZE_IN_MS, easing: PRIZE_MOVE_EASE};
     var gone = [{opacity: 1, transform: 'translateX(0px)'}, {opacity: 0, transform: 'translateX(' + (-PRIZE_WAY_PX * swap.way) + 'px)'}];
     var come = [{opacity: 0, transform: 'translateX(' + (PRIZE_WAY_PX * swap.way) + 'px)'}, {opacity: 1, transform: 'translateX(0px)'}];
     var out = {duration: PRIZE_OUT_MS, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards'};
@@ -1515,19 +1528,15 @@ window.PremiumApp = window.PremiumApp || (function() {
         kept[i] = true;
         var lift = part.top - fresh[i].getBoundingClientRect().top;
         if (copy && copy.parentNode) {
-          // The copy stays over the section until the copies are dropped, and the section waits under it all but
-          // unseen: icons a page has just brought can take the renderer a moment to fetch and draw, and a section
-          // shown at once would blink its chevrons and glyphs. It waits at a hundredth of its opacity and not
-          // hidden, so the renderer does fetch and draw them meanwhile. Where the section stands higher or lower
-          // than it did, the copy moves there.
+
           fresh[i].style.opacity = '0.01';
           swap.kept = swap.kept || [];
           swap.kept.push(fresh[i]);
           if (Math.abs(lift) > 0.5) {
-            copy.animate([{transform: 'translateY(0px)'}, {transform: 'translateY(' + (-lift) + 'px)'}], {duration: PRIZE_IN_MS, easing: PRIZE_SLIDE_EASE, fill: 'forwards'});
+            copy.animate([{transform: 'translateY(0px)'}, {transform: 'translateY(' + (-lift) + 'px)'}], {duration: move.duration, easing: move.easing, fill: 'forwards'});
           }
         } else if (Math.abs(lift) > 0.5) {
-          fresh[i].animate([{transform: 'translateY(' + lift + 'px)'}, {transform: 'translateY(0px)'}], {duration: PRIZE_IN_MS, easing: PRIZE_SLIDE_EASE});
+          fresh[i].animate([{transform: 'translateY(' + lift + 'px)'}, {transform: 'translateY(0px)'}], move);
         }
       } else if (copy) {
         copy.animate(gone, out);
@@ -1539,60 +1548,47 @@ window.PremiumApp = window.PremiumApp || (function() {
         fresh[i].animate(come, {duration: PRIZE_IN_MS, delay: 110 + Math.min(step++, 3) * 50, easing: PRIZE_IN_EASE, fill: 'backwards'});
       }
     }
+    if (words && words.animate && Math.abs(shift) > 0.5) {
+      words.animate([{height: Math.max(0, tall - shift) + 'px'}, {height: tall + 'px'}], move);
+      swap.bar.animate([{transform: 'translateY(0px)'}, {transform: 'translateY(' + shift + 'px)'}], {duration: move.duration, easing: move.easing, fill: 'forwards'});
+    }
     var pay = page ? page.querySelector('.cta-bar') : null;
     if (pay && prizeSign(pay) === swap.paySign) {
       if (swap.pay && swap.pay.parentNode) {
         swap.pay.parentNode.removeChild(swap.pay);
       }
     } else if (swap.pay) {
-      // The bar is docked over the page: its copy fades off the bar that came, which stands whole under it, so the
-      // page never shows through the two.
+
       swap.pay.animate([{opacity: 1}, {opacity: 0}], {duration: 240, easing: 'ease-in-out', fill: 'forwards'});
     }
     if (swap.title) {
-      swap.title.animate([{opacity: 1}, {opacity: 0}], {duration: 320, easing: 'ease-in-out', fill: 'forwards'});
-      // The title that came stands under the copy of the one that left: the same words in the other prize's
-      // colours. Whole under a whole copy, the two would show their glow twice from one frame to the next, a flash
-      // of the title's light. So it comes up under the copy while the copy still covers it.
+
       var heading = page ? page.querySelector('.hero-title') : null;
+      var fade = {duration: 320, easing: PRIZE_MOVE_EASE};
       if (heading && heading.animate) {
-        heading.animate([{opacity: 0}, {opacity: 1}], {duration: 200, easing: 'ease-out', fill: 'backwards'});
+        var was = swap.title.getBoundingClientRect();
+        var now = heading.getBoundingClientRect();
+        if (prizeSign(heading) === prizeSign(swap.title) &&
+          Math.abs(was.left - now.left) + Math.abs(was.top - now.top) + Math.abs(was.width - now.width) < 1) {
+          var glow = getComputedStyle(heading).filter;
+          var clear = glow.replace(/rgba?\([^)]*\)/g, 'transparent');
+          heading.animate([{filter: clear === glow ? 'none' : clear}, {filter: glow}], fade);
+        } else {
+          heading.animate([{opacity: 0}, {opacity: 1}], {duration: fade.duration, easing: fade.easing, fill: 'backwards'});
+        }
       }
+      swap.title.animate([{opacity: 1}, {opacity: 0}], {duration: fade.duration, easing: fade.easing, fill: 'forwards'});
     }
     if (swap.words) {
-      swap.words.animate([{opacity: 1}, {opacity: 0}], {duration: 160, easing: 'ease-out', fill: 'forwards'});
+      swap.words.animate([{opacity: 1}, {opacity: 0}], {duration: 300, easing: 'ease-in-out', fill: 'forwards'});
     }
-    var words = prizeShown(page, '.hero-subtitle');
     if (words && words.animate) {
-      words.animate([{opacity: 0}, {opacity: 1}], {duration: 280, delay: 100, easing: 'ease-out', fill: 'backwards'});
+      words.animate([{opacity: 0}, {opacity: 1}], {duration: 320, delay: 80, easing: 'ease-in-out', fill: 'backwards'});
     }
-    // The copies are spent, and the switch's copy has come to rest as the page's own switch stands.
+
     swap.timer = setTimeout(prizeSwapDrop, PRIZE_SLIDE_MS + 60);
   }
 
-  // ===== From one page to the next =====
-  // How a page is replaced is the site's business and differs by deployment. Its loader may swap the page's block
-  // inside this document and run init again, with a call to what onUnload was given or without one, early or late.
-  // It may run these files again. Or the browser may load the next page as a new document. The app holds in all of
-  // them:
-  // - Nothing on show is taken down when a page is left (pageLeave). What draws goes on until the next page's init,
-  //   which ends the old page's and starts its own in one task, so a mark or a field both pages hold passes from one
-  //   to the other with no frame between them.
-  // - Where no page of this app follows, a watch ends what the page left running once it is out of the document.
-  // - Where the document is unloaded, the page leaves the next one word of it (navLeave): the time, and a prize
-  //   switch under way. A page that comes within a moment of that goes on from it: its mark and its field play no
-  //   entrance. The mark's slot is never empty meanwhile: the sheets show the mark's picture there from the first
-  //   paint.
-
-  // No view transition around a page change. The site's loader wraps one around every page change where its flag
-  // is set, and the site's script sets the flag for every web app (main-aj.js loadPage, webapp-common.js
-  // TWebApp.init). This app must not have one: when a view transition ends, a quarter of a second into the page,
-  // every animation still running starts over on screen, which screen recordings showed frame by frame as a star
-  // that travels its way twice, a title gone for a frame and a bar whose entrance plays again. The page needs no
-  // cross-fade of its own. The loader reads the flag when a page has come, so it is taken down wherever this
-  // script gets a word in before that: as a page starts and a task later, at every tap, before a page it opens
-  // itself, and with the page's watch. A transition that starts all the same is over with its first frame
-  // (premiumbot.css ::view-transition-group).
   function loaderPlain() {
     if (window.Aj && window.Aj.viewTransition) {
       window.Aj.viewTransition = false;
@@ -1608,10 +1604,9 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // The page on show has a docked bar: the next page's bar goes on from it.
   var barKept = false;
   var NAV_KEY = 'pm-nav';
-  // A page that takes longer than this to come is a new start, not a continuation.
+
   var NAV_FRESH_MS = 10000;
   var pageWatchTimer = 0;
 
@@ -1629,8 +1624,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     } catch (error) {}
   }
 
-  // Read once, by the document that follows, and only while fresh. A client that keeps no session storage gives
-  // nothing, and the page starts as on a launch.
   function navArrive() {
     try {
       var raw = window.sessionStorage.getItem(NAV_KEY);
@@ -1645,19 +1638,9 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // ===== What both pages show alike stays =====
-  // A page's pieces come in with entrances of their own (premiumbot-fx.css). A piece the page before showed too,
-  // the same words in the same place, is one piece to the eye, and an entrance would take it away and bring it
-  // back: under the loader's cross-fade the old picture of it fades out over a new one that is not there yet. So a
-  // page notes what it shows when it is left, and the page that follows ends, before its first frame, every
-  // entrance on a piece it finds there again. Nothing is named: the rule holds for any piece on any pair of pages.
-  // The note is taken when the loader says the page is left, at a tap on what leads on, as the document is
-  // unloaded, and a moment after anything that may have moved the pieces, so a loader that gives no word of leaving
-  // finds it in step with the page too.
   var pieceSigns = null;
   var pieceTimer = 0;
 
-  // A piece's laid-out place in the viewport. No entrance's shift is in it, and none of a press's.
   function pieceBox(el) {
     var x = 0;
     var y = 0;
@@ -1667,7 +1650,7 @@ window.PremiumApp = window.PremiumApp || (function() {
       y += node.offsetTop + (node === el ? 0 : node.clientTop);
       last = node;
     }
-    // A chain that does not end at the page's own root ends at something fixed to the viewport.
+
     if (last === document.body || last === document.documentElement) {
       x -= window.pageXOffset;
       y -= window.pageYOffset;
@@ -1675,8 +1658,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     return x + ',' + y + ',' + el.offsetWidth + ',' + el.offsetHeight;
   }
 
-  // What a piece is to the eye, as a short number: its kind, its words and its place. Nothing for a piece without
-  // words or without a box.
   function pieceSign(el) {
     var text = el.offsetWidth ? (el.textContent || '').replace(/\s+/g, ' ').trim() : '';
     if (!text) {
@@ -1700,7 +1681,7 @@ window.PremiumApp = window.PremiumApp || (function() {
         set[sign] = 1;
       }
     }
-    // Good for as long as its page stands; a note handed to a new document is good for a moment (navArrive).
+
     pieceSigns = { screen: document.querySelector('.screen'), until: Infinity, set: set };
   }
 
@@ -1709,23 +1690,13 @@ window.PremiumApp = window.PremiumApp || (function() {
     pieceTimer = setTimeout(piecesNote, 200);
   }
 
-  // An entrance is an animation the sheets start and that ends. It is ended on a piece that is as the page before
-  // showed it, on all that lies in such a piece, and on every block such a piece lies in: a block that came in as
-  // a whole would take the piece with it.
-  // ===== A page shows itself once =====
-  // The first time a page comes in a launch it plays its entrance: the plans are drawn one after another, a price
-  // rolls to its figure. That is a showing, and a thing is shown once. A page the user has been on already and
-  // comes back to, the home page after a look at the giveaway, is not shown again: its entrances are ended before
-  // its first frame, and what it holds comes as one, in a short fade. What it shares with the page before stays as
-  // it is. A result is new every time it comes.
   var seenPages = {};
   var arrival = null;
 
   function pageArrival() {
     var screen = document.querySelector('.screen');
     if (!arrival || arrival.screen !== screen) {
-      // A page is told by its address's path, its route and its step, choosing or paying. Not by the address's
-      // query: a launch's carries what the client adds to it, and the same page has none of that later.
+
       var key = !screen ? '' : window.location.pathname + '|' + (screen.getAttribute('data-route') || '') + '|' +
         (screen.querySelector('.pm-picker') ? 'pick' : '') + (screen.querySelector('.js-invoice') ? 'pay' : '');
       var result = !!(screen && screen.querySelector('.result-screen'));
@@ -1739,7 +1710,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     var here = pageArrival();
     var left = pieceSigns;
     var screen = here.screen;
-    // A note of this very page is no page before: it waits for the page that follows.
+
     if (left && left.screen === screen) {
       return;
     }
@@ -1796,9 +1767,7 @@ window.PremiumApp = window.PremiumApp || (function() {
       if (!hit) {
         continue;
       }
-      // A block that only holds a kept piece gives its entrance up, and what else it holds would be there whole in
-      // one frame. So its entrance goes to each of those in its place: the kept piece stands, the rest comes in as
-      // the block would have brought it.
+
       if (!here.again && kept.get(el) === HOLDS && !run.effect.pseudoElement) {
         piecesHandDown(el, run.effect.getKeyframes(), run.effect.getTiming(), kept, entering, 0);
       }
@@ -1819,7 +1788,7 @@ window.PremiumApp = window.PremiumApp || (function() {
         }
         continue;
       }
-      // A piece with an entrance of its own comes by that.
+
       if (entering.indexOf(child) < 0 && child.animate && child.getClientRects().length) {
         var plain = [];
         for (var k = 0; k < frames.length; k++) {
@@ -1836,16 +1805,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // The page that came back, once its marks are mounted: every block of words that is not kept from the page before,
-  // and holds nothing that is, comes up in one short fade. A block that holds a kept thing is taken apart, so the
-  // kept thing stands while the rest of the block comes up round it. What draws by itself, a canvas or a layer of
-  // light, has no words and is left as it stands. A docked bar is taken apart too: it is the cover over the rows
-  // that lie under it, and a cover that fades shows them through itself and through its button, so the bar stands
-  // from the first frame and its button comes up on it. A page the prize switch brought is not faded here at all:
-  // the switch brings its pieces in itself, and a block must never carry two fades at once. The sheets resolve
-  // two as the later one, but on a screen the renderer plays the first until the second's delay is over and then
-  // starts the second from nothing: the block comes up, drops out and comes up again. For the same reason a block
-  // that something else already animates is left to it.
   var CALM_MS = 180;
 
   function calmArrive() {
@@ -1875,10 +1834,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     walk(here.screen, 0);
   }
 
-  // The launch's show (premiumbot.css fx-mark-rise). The sheets hold the sheet back until the mark has passed it,
-  // with one delayed fade of the whole sheet. By then the entrances of what the sheet holds would be over, played
-  // out of sight: the plans would be there, drawn, and never seen being drawn. So each of those entrances is set
-  // back by the sheet's own delay and starts as the sheet shows.
   function launchHold() {
     if (typeof document.getAnimations !== 'function') {
       return 0;
@@ -1911,11 +1866,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     return held.length ? held[0].hold : 0;
   }
 
-  // ===== One page's object turns into the next page's =====
-  // A screen opens on one object, the star or a sticker. Where two screens that follow one another hold different
-  // objects in the same place, the gift's sticker after the star, the first turns to its edge and the second comes
-  // from its own, as one thing turned over: no object goes out while another pops up. Two stars are one star
-  // already (premiumbot-3d.js adopt). The way back turns the other way.
   var heroLeft = null;
   var HERO_OUT_MS = 200;
   var HERO_IN_MS = 340;
@@ -1931,14 +1881,11 @@ window.PremiumApp = window.PremiumApp || (function() {
     return null;
   }
 
-  // An object's laid-out place: its middle and its width. An entrance under way does not move it.
   function heroBox(el) {
     var box = pieceBox(el).split(',');
     return { x: Number(box[0]) + Number(box[2]) / 2, y: Number(box[1]) + Number(box[3]) / 2, w: Number(box[2]) };
   }
 
-  // With the page's pieces: the page's object, where it stands, and a picture of a sticker as it is drawn now, which
-  // is what turns away once the page has gone.
   function heroNote() {
     var el = heroOf();
     heroLeft = null;
@@ -1972,8 +1919,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     left.picture.style.cssText = 'display: block; width: 100%; height: 100%;';
     holder.appendChild(left.picture);
     document.body.appendChild(holder);
-    // A flat picture on its edge is nothing at all: it stops just short of it, and stays one frame more, over the
-    // other object's first.
+
     var gone = holder.animate([
       { transform: 'perspective(480px) rotateY(0deg) scale(1)' },
       { transform: 'perspective(480px) rotateY(' + (-HERO_EDGE * way) + 'deg) scale(0.9)' }
@@ -1985,7 +1931,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     };
   }
 
-  // After the page's marks are mounted: a star that has no slot on this page is still at hand for a moment.
   function heroTurn() {
     var left = heroLeft;
     var screen = document.querySelector('.screen');
@@ -1999,7 +1944,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
     var star = el.hasAttribute('data-icon3d');
     var box = heroBox(el);
-    // Only where one object takes the other's very place, and that place was whole on screen.
+
     if (star === left.star || Math.abs(box.x - left.x) > 2 || Math.abs(box.y - left.y) > 2 || Math.abs(box.w - left.w) > 2 ||
         left.y - left.w / 2 < 0 || left.y + left.w / 2 > window.innerHeight) {
       return;
@@ -2012,8 +1957,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     } else if (left.picture) {
       heroGhost(left, way);
     }
-    // The object that came plays no entrance of its own (.is-kept). It is out of sight until the other has reached
-    // its edge, and comes from its own edge in that frame: neither fades, so no frame is without an object.
+
     var wait = HERO_OUT_MS;
     var timing = { duration: HERO_IN_MS, delay: wait, easing: 'cubic-bezier(0, 0, 0.58, 1)', fill: 'backwards' };
     el.classList.add('is-kept');
@@ -2031,7 +1975,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // A tap on something that leads on: the page is noted now. Any other tap may have moved a piece.
   function onPieceTap(event) {
     loaderPlain();
     if (event.target && event.target.closest && event.target.closest('a[href], .js-back, .segment')) {
@@ -2041,8 +1984,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
-  // The loader says the page is about to be replaced. What waits on the client is let go, and each mark's place
-  // and the page's pieces are noted for the page that follows; the rest stays as it is.
   function pageLeave() {
     piecesNote();
     pageToken++;
@@ -2054,22 +1995,113 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
   }
 
+  function noteHome() {
+    var plans = document.querySelector('.home--paywall .plans');
+    var note = document.querySelector('.home--paywall .section--actions > .section-footer');
+    if (plans && note && !plans.querySelector('.section-footer')) {
+      plans.appendChild(note);
+    }
+  }
+
+  var tilesWatch = null;
+  var tilesWidth = 0;
+
+  function tileBreaks(title) {
+    if (title.scrollWidth > title.clientWidth) {
+      return true;
+    }
+    var range = document.createRange();
+    range.selectNodeContents(title);
+    var rects = range.getClientRects();
+    var lines = 0;
+    var top = -Infinity;
+    for (var i = 0; i < rects.length; i++) {
+      if (rects[i].top > top + rects[i].height / 2) {
+        lines++;
+        top = rects[i].top;
+      }
+    }
+    return lines > 2;
+  }
+
+  function tilesFit(event) {
+    var sections = document.querySelectorAll('.section--actions, .section--purchases');
+    if (!sections.length || (event && event.type === 'resize' && sections[0].clientWidth === tilesWidth)) {
+      return;
+    }
+    tilesWidth = sections[0].clientWidth;
+    for (var s = 0; s < sections.length; s++) {
+      var titles = sections[s].querySelectorAll('.cell-title');
+      var rows = false;
+      sections[s].classList.remove('is-rows');
+      for (var t = 0; t < titles.length && !rows; t++) {
+        rows = tileBreaks(titles[t]);
+      }
+      if (rows) {
+        sections[s].classList.add('is-rows');
+      }
+    }
+  }
+
+  function wasFit() {
+    var lines = document.querySelectorAll('.plan-rate-line');
+    for (var i = 0; i < lines.length; i++) {
+      var was = lines[i].querySelector('.plan-was');
+      var rate = lines[i].querySelector('.plan-rate:not(.fx-drum-copy)');
+      if (!was || !rate) {
+        continue;
+      }
+      was.hidden = false;
+      was.style.fontSize = 'var(--fs-caption)';
+      var floor = parseFloat(getComputedStyle(was).fontSize);
+      was.style.fontSize = '';
+      var room = lines[i].getBoundingClientRect().width;
+      var style = getComputedStyle(was);
+      var pad = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      var width = was.getBoundingClientRect().width - pad;
+      var left = room - rate.getBoundingClientRect().width - (parseFloat(getComputedStyle(lines[i]).columnGap) || 0) - pad;
+      if (room && width > 0 && width > left + 0.25) {
+
+        var size = Math.max(Math.floor(parseFloat(style.fontSize) * Math.max(left, 0) / width * 10) / 10, floor);
+        was.style.fontSize = size + 'px';
+        while (size > floor && was.getBoundingClientRect().top >= rate.getBoundingClientRect().bottom) {
+          size = Math.max(Math.round(size * 10 - 2) / 10, floor);
+          was.style.fontSize = size + 'px';
+        }
+        was.hidden = was.getBoundingClientRect().top >= rate.getBoundingClientRect().bottom;
+      }
+    }
+  }
+
+  function tilesWatchStart() {
+    var titles = document.querySelectorAll('.section--actions .cell-title, .section--purchases .cell-title');
+    if (!titles.length || typeof MutationObserver !== 'function') {
+      return;
+    }
+    tilesWatch = new MutationObserver(function() {
+      tilesFit();
+    });
+    for (var i = 0; i < titles.length; i++) {
+      tilesWatch.observe(titles[i], {childList: true, characterData: true, subtree: true});
+    }
+  }
+
+  function pageShape() {
+    noteHome();
+    tilesFit();
+    wasFit();
+  }
+
   var pageSeen = null;
   var pageObserver = null;
 
-  // A loader may replace the page in one task and run init in a later one, after its own work. The mark and the
-  // fields go over to the page that came as soon as it is in the document, before the frame that first shows it;
-  // the init that follows finds them there. A loader that runs init with the replacement gets here after it and
-  // has nothing left to do.
   function pageCarry() {
     var screen = document.querySelector('.screen');
     if (!screen || screen === pageSeen) {
       return;
     }
     pageSeen = screen;
-    // The loader has written the root's classes anew by now (main-aj.js onResult). They are put back before the
-    // page's first frame, as init would: without them the page is laid out as on another platform and plays a
-    // launch's entrances until init comes.
+
     var root = document.documentElement;
     applyBridgeClasses();
     if (visits > 0) {
@@ -2084,6 +2116,7 @@ window.PremiumApp = window.PremiumApp || (function() {
         }
       }
     }
+    pageShape();
     piecesKeep();
     if (window.Premium3D) {
       window.Premium3D.mount(document);
@@ -2096,15 +2129,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     pageWatch();
   }
 
-  // Watches the page's place in the document: each block the page lies in, up to the body, for a change of its
-  // children. Where no page of this app follows and nothing calls init, what the page left running is ended once
-  // the page has been out of the document for two looks, a second apart.
-  // ===== A link to a place in the app =====
-  // A link to the app may name a place in it, https://t.me/<bot>?startapp=<name>, and the client hands the name to
-  // the page as the launch's start parameter. A server that knows the name opens the place at once. Where the home
-  // page comes instead, the script goes on to the place from it, once in a launch, so the client's Back leads
-  // home; until the place is there the home page shows its mark alone (premiumbot.css .pm-linking). A letter's
-  // case does not count and - is read as _. A name that is not in the list opens the home page as it is.
   var LINK_ROUTES = {
     home: 'home',
     plans: 'subscription',
@@ -2119,8 +2143,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     giveaway: 'giveaway/premium',
     giveaway_premium: 'giveaway/premium',
     giveaway_stars: 'giveaway/stars',
-    // Places on the home page itself: what Premium includes, opened, and a lapsed subscription's renewal, which its
-    // own home page docks. With nothing lapsed, renew leads to the plans.
+
     features: 'home',
     renew: 'home',
     grace: 'home'
@@ -2141,14 +2164,11 @@ window.PremiumApp = window.PremiumApp || (function() {
     return LINK_ROUTES[name] ? name : '';
   }
 
-  // A launch is told from the next by its time: a name acts once in a launch, whatever documents the launch loads.
   function linkLaunch(name) {
     var app = webApp();
     return name + ':' + ((app && app.initDataUnsafe && app.initDataUnsafe.auth_date) || '');
   }
 
-  // Where the launch's link leads from the page that came: a route to open, or '' where the page is the place.
-  // Only the home page is left for it: a server that opened another page has chosen.
   function linkRoute(name) {
     var screen = document.querySelector('.screen[data-route]');
     var here = screen ? screen.getAttribute('data-route') : '';
@@ -2184,8 +2204,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     } catch (error) {}
     var route = linkRoute(name);
     if (route) {
-      // The page that comes takes the class off with the root's other classes; a page that never comes gives the
-      // home page back.
+
       document.documentElement.classList.add('pm-linking');
       linkTimer = setTimeout(linkShow, LINK_WAIT_MS);
       openPage('/premiumbot/' + route);
@@ -2193,20 +2212,16 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
     linkShow();
     if (name === 'features' && window.PremiumFx && window.PremiumFx.openPerks) {
-      // Once the page has come up, so the tile is seen to open.
+
       linkTimer = setTimeout(window.PremiumFx.openPerks, 900);
     }
   }
 
-  // The site's own script takes a sideways swipe anywhere on a phone's page for Back, and where there is no page
-  // to go back to it closes the app (webapp-common.js initBackSwipe). A touch that starts on something that moves
-  // sideways itself, the wall of features or a row of chips, is that thing's own: it does not reach the site's
-  // listeners, which sit on the document after this one.
   var touchOwn = false;
 
   function onTouchGuard(event) {
     if (event.type === 'touchstart') {
-      touchOwn = !!(event.target && event.target.closest && event.target.closest('.perk-strip.is-live, .chips'));
+      touchOwn = !!(event.target && event.target.closest && event.target.closest('.perk-strip.is-live, .chips, .orbit > .icon-tile'));
     }
     if (touchOwn) {
       event.stopPropagation();
@@ -2240,7 +2255,394 @@ window.PremiumApp = window.PremiumApp || (function() {
     }, 1000);
   }
 
-  // ===== Page lifecycle =====
+  var LAUNCH_KEY = 'pm-launch';
+
+  var LAUNCH_FADE_MS = 100;
+
+  var LAUNCH_IOS_OWN_MS = 600;
+  var LAUNCH_IOS_FADE_MS = 200;
+
+  var LAUNCH_ASK_MS = 700;
+  var LAUNCH_SETTLE_MS = 20;
+  var LAUNCH_MAX_MS = 2000;
+
+  var LAUNCH_RISE_MS = 960;
+  var LAUNCH_STAND_MS = 250;
+
+  var LAUNCH_COLORS_MS = 140;
+  var LAUNCH_COLORS = ['web_app_set_header_color', 'web_app_set_background_color', 'web_app_set_bottom_bar_color'];
+  var launch = null;
+  var clientPost = null;
+
+  var slideUntil = 0;
+  var slideTimer = 0;
+
+  function slideMs() {
+    var app = webApp();
+    return app && (app.platform === 'android' || app.platform === 'android_x') ? 280 : 400;
+  }
+
+  function launchStill() {
+    var root = document.documentElement;
+    root.style.transition = 'none';
+
+    void root.offsetHeight;
+    root.style.transition = '';
+  }
+
+  function slideInset(kind) {
+    return function() {
+      var app = webApp();
+      var inset = app && app[kind];
+      if (!inset || Date.now() < slideUntil || (inset.top > 0) !== !!app.isFullscreen) {
+        return;
+      }
+      document.documentElement.style.transition = 'none';
+      setTimeout(launchStill, 0);
+    };
+  }
+
+  function slideOn() {
+    slideUntil = Date.now() + slideMs() + 100;
+    clearTimeout(slideTimer);
+    slideTimer = setTimeout(slideLight, slideMs() + 100);
+  }
+
+  function slideLight() {
+    var fx = window.PremiumFx;
+    if (fx && fx.layoutLight) {
+      fx.layoutLight();
+    }
+  }
+
+  function launchRide(tries) {
+    var app = webApp();
+    var root = document.documentElement;
+    var style = getComputedStyle(root);
+    var share = parseFloat(style.getPropertyValue('--pm-fs-run'));
+    var half = parseFloat(style.getPropertyValue('--pm-view-run'));
+    var full = app && app.viewportHeight / 2;
+
+    if (!launch || launch.gone || !app || !app.isFullscreen || !(share >= 0) || !(half > 0) || !(full > 0)) {
+      return;
+    }
+    if (share > 0.02 && share < 0.98) {
+      var ride = full - (half - full * share) / (1 - share) - 28;
+      if (ride > 0 && ride < 80) {
+        root.style.setProperty('--pm-ride', ride.toFixed(2));
+      }
+    } else if (share <= 0.02 && tries > 0) {
+
+      requestAnimationFrame(function() {
+        launchRide(tries - 1);
+      });
+    }
+  }
+
+  function launchTones(app, view) {
+    var hex = /^#[0-9a-f]{6}$/i;
+    var theme = app.themeParams || {};
+    var dark = app.colorScheme === 'dark';
+    var given = {};
+    try {
+      given = JSON.parse(view.initParams.tgWebAppDefaultColors || '{}') || {};
+    } catch (error) {}
+    var first = dark ? given.bg_dark_color : given.bg_color;
+    var head = dark ? given.header_dark_color : given.header_color;
+    var began = hex.test(first) ? first : theme.bg_color;
+    var ground = app.backgroundColor;
+    if (!hex.test(ground) || !hex.test(began)) {
+      return null;
+    }
+    var base = began;
+
+    if (!hex.test(first) && app.platform === 'ios' && base === '#000000' && hex.test(theme.section_bg_color)) {
+      base = theme.section_bg_color;
+    }
+    var lit = (0.2126 * parseInt(base.substr(1, 2), 16) + 0.7152 * parseInt(base.substr(3, 2), 16) + 0.0722 * parseInt(base.substr(5, 2), 16)) / 255 > 0.705;
+    var headBegan = hex.test(head) ? head : theme.bg_color;
+    var headSpoken = String(app.headerColor).toLowerCase() !== String(headBegan).toLowerCase();
+    return {
+      ground: ground,
+      ink: mixHex(base, lit ? '#000000' : '#ffffff', hex.test(first) || lit ? 0.06 : 0.1),
+      prime: hex.test(head) || headSpoken ? null : { color_key: 'bg_color' },
+      spoken: headSpoken || ground.toLowerCase() !== began.toLowerCase()
+    };
+  }
+
+  function launchRisen() {
+    if (typeof document.getAnimations !== 'function') {
+      return Infinity;
+    }
+    var runs = document.getAnimations();
+    var ms = 0;
+    for (var i = 0; i < runs.length; i++) {
+      if (runs[i].animationName === 'fx-mark-rise') {
+        ms = Math.max(ms, Number(runs[i].currentTime) || 0);
+      }
+    }
+    return ms;
+  }
+
+  function launchPin() {
+    var root = document.documentElement;
+    var style = getComputedStyle(root);
+    var names = ['--pm-icon-y', '--pm-icon-scale'];
+    if (/(^| )platform-/.test(root.className) || !(launchRisen() > 0)) {
+      return;
+    }
+    for (var i = 0; i < names.length; i++) {
+      root.style.setProperty(names[i], style.getPropertyValue(names[i]));
+    }
+    setTimeout(function() {
+      for (var i = 0; i < names.length; i++) {
+        root.style.removeProperty(names[i]);
+      }
+    }, LAUNCH_RISE_MS + 40);
+  }
+
+  function launchTake() {
+
+    document.documentElement.setAttribute('data-pm-start', '');
+    var app = webApp();
+    var view = window.Telegram && window.Telegram.WebView;
+    var root = document.documentElement;
+    var cur = document.currentScript;
+
+    var first = !!(app && view && typeof view.postEvent === 'function' && /[#&]tgWebApp(Data|Version)=/.test(window.location.hash));
+    var again = false;
+    var fresh = first;
+    if (first) {
+
+      var id = String((app.initDataUnsafe && app.initDataUnsafe.auth_date) || 1);
+      try {
+        again = window.sessionStorage.getItem(LAUNCH_KEY) === id;
+        if (!again) {
+          window.sessionStorage.setItem(LAUNCH_KEY, id);
+          window.sessionStorage.removeItem(NAV_KEY);
+        }
+        fresh = !again;
+      } catch (error) {
+        fresh = false;
+      }
+    }
+
+    var sliding = first && !again && app.isFullscreen && !(view.initParams && view.initParams.tgWebAppFullscreen);
+    if (sliding) {
+      slideOn();
+    } else if (view) {
+      launchStill();
+    }
+    if (app && app.onEvent) {
+
+      try {
+        app.onEvent('fullscreenChanged', slideOn);
+        app.onEvent('safeAreaChanged', slideInset('safeAreaInset'));
+        app.onEvent('contentSafeAreaChanged', slideInset('contentSafeAreaInset'));
+      } catch (error) {}
+    }
+
+    var tones = !fresh || document.readyState === 'complete' || ('currentScript' in document && (!cur || cur.async)) ? null : launchTones(app, view);
+    if (!tones) {
+      return;
+    }
+    var now = Date.now();
+    var timing = window.performance && window.performance.timing;
+
+    var born = (timing && Math.max(timing.responseStart || 0, timing.navigationStart || 0)) || now;
+    var ios = app.platform === 'ios';
+
+    var spoken = window._initOnce === true || tones.spoken;
+    var own = ios ? now - born - LAUNCH_IOS_OWN_MS : -1;
+    if (own >= LAUNCH_IOS_FADE_MS || ((spoken || own >= 0) && launchRisen() > 200)) {
+      return;
+    }
+    launch = {
+      start: now,
+
+      shown: spoken ? now : own >= 0 ? born + LAUNCH_IOS_OWN_MS : 0,
+
+      own: ios ? born + LAUNCH_IOS_OWN_MS : 0,
+
+      settle: sliding ? now + slideMs() + LAUNCH_SETTLE_MS : 0,
+
+      ready: spoken ? 2 : 0,
+      colors: {},
+      prime: tones.prime,
+
+      init: false,
+      away: false,
+      gone: false,
+      timer: 0
+    };
+    root.style.setProperty('--pm-veil-ground', tones.ground);
+    root.style.setProperty('--pm-veil-ink', tones.ink);
+
+    root.setAttribute('data-pm-launch', 'hold');
+    clientPost = view.postEvent;
+    view.postEvent = launchPost;
+    if (app.onEvent) {
+      try {
+        app.onEvent('fullscreenChanged', launchSwitch);
+        app.onEvent('fullscreenFailed', launchSteady);
+      } catch (error) {}
+    }
+    if (!launch.own) {
+      window.addEventListener('load', launchLoaded);
+    }
+    if (sliding && spoken && ios) {
+      launchRide(8);
+    }
+    launchTick();
+  }
+
+  function launchPost(type, callback, data) {
+    var state = launch;
+    if (state) {
+      if (LAUNCH_COLORS.indexOf(type) >= 0) {
+
+        state.colors[type] = data;
+        if (typeof callback === 'function') {
+          callback();
+        }
+        return;
+      }
+      if (!state.gone && type === 'web_app_ready' && state.ready < 2) {
+        if (!state.ready) {
+          state.ready = 1;
+
+          setTimeout(launchTick, 0);
+        }
+        if (typeof callback === 'function') {
+          callback();
+        }
+        return;
+      }
+      if (!state.gone && type === 'web_app_request_fullscreen') {
+        state.settle = Date.now() + LAUNCH_ASK_MS;
+      }
+    }
+    return clientPost.apply(this, arguments);
+  }
+
+  function launchLoaded() {
+    if (launch && !launch.shown) {
+      launch.shown = Date.now();
+      launchTick();
+    }
+  }
+
+  function launchSteady() {
+    if (launch && !launch.gone) {
+      launch.settle = 0;
+      launchTick();
+    }
+  }
+
+  function launchSwitch() {
+    var app = webApp();
+    if (!launch || launch.gone) {
+      return;
+    }
+    launch.settle = Date.now() + slideMs() + LAUNCH_SETTLE_MS;
+    if (launch.shown && app && app.platform === 'ios' && app.isFullscreen) {
+      requestAnimationFrame(function() {
+        launchRide(8);
+      });
+    }
+    launchTick();
+  }
+
+  function launchTick() {
+    var state = launch;
+    if (!state || state.gone) {
+      return;
+    }
+    clearTimeout(state.timer);
+    var now = Date.now();
+    if (state.own && !state.shown && now >= state.own) {
+      state.shown = state.own;
+    }
+
+    if (state.ready === 1 && (state.shown || now >= state.settle)) {
+      state.ready = 2;
+      state.shown = state.shown || now;
+      clientPost.call(window.Telegram.WebView, 'web_app_ready');
+    }
+
+    var go = Math.min(state.shown && !state.away ? Math.max(state.shown + LAUNCH_FADE_MS, state.settle - LAUNCH_STAND_MS) : Infinity, state.start + LAUNCH_MAX_MS);
+    if (now >= go) {
+      launchGo();
+      return;
+    }
+    var next = Math.min(go, state.ready === 1 ? state.settle : Infinity, state.own && !state.shown ? state.own : Infinity);
+    state.timer = setTimeout(launchTick, Math.max(0, next - now));
+  }
+
+  function launchGo() {
+    var state = launch;
+    var app = webApp();
+    var root = document.documentElement;
+    var still = reducedMotion() || root.classList.contains('fx-reduce');
+    clearTimeout(state.timer);
+    window.removeEventListener('load', launchLoaded);
+    if (app && app.offEvent) {
+      try {
+        app.offEvent('fullscreenChanged', launchSwitch);
+        app.offEvent('fullscreenFailed', launchSteady);
+      } catch (error) {}
+    }
+    if (state.ready === 1) {
+
+      state.ready = 2;
+      clientPost.call(window.Telegram.WebView, 'web_app_ready');
+    }
+    state.gone = true;
+    if (still) {
+      root.removeAttribute('data-pm-launch');
+    } else {
+      root.setAttribute('data-pm-launch', 'out');
+    }
+
+    void root.offsetHeight;
+    try {
+      if (state.init) {
+        init();
+      }
+    } finally {
+
+      var bare = function() {
+        root.removeAttribute('data-pm-launch');
+        root.style.removeProperty('--pm-veil-ground');
+        root.style.removeProperty('--pm-veil-ink');
+        root.style.removeProperty('--pm-ride');
+      };
+      if (still) {
+        bare();
+        launchColors();
+      } else {
+        state.timer = setTimeout(launchColors, LAUNCH_COLORS_MS);
+        setTimeout(bare, LAUNCH_RISE_MS + 40);
+      }
+    }
+  }
+
+  function launchColors() {
+    var state = launch;
+    var view = window.Telegram.WebView;
+    launch = null;
+    for (var i = 0; i < LAUNCH_COLORS.length; i++) {
+      var data = state.colors[LAUNCH_COLORS[i]];
+      if (data) {
+        if (!i && state.prime) {
+          clientPost.call(view, LAUNCH_COLORS[i], false, state.prime);
+        }
+        clientPost.call(view, LAUNCH_COLORS[i], false, data);
+      }
+    }
+
+    colorSent = Date.now();
+  }
 
   function cleanup() {
     var app = webApp();
@@ -2252,7 +2654,11 @@ window.PremiumApp = window.PremiumApp || (function() {
       pageObserver.disconnect();
       pageObserver = null;
     }
-    // A prize switch that waits for its page outlives the page it was tapped on.
+    if (tilesWatch) {
+      tilesWatch.disconnect();
+      tilesWatch = null;
+    }
+
     if (!prizeSwapComing) {
       prizeSwapDrop();
     }
@@ -2266,7 +2672,13 @@ window.PremiumApp = window.PremiumApp || (function() {
       cancelAnimationFrame(colorFrame);
       colorFrame = 0;
     }
+    clearTimeout(colorTimer);
+    colorTimer = 0;
     ctaCopy = null;
+    if (stageWatch) {
+      stageWatch.disconnect();
+      stageWatch = null;
+    }
     pageColors = null;
     if (app && app.offEvent) {
       try {
@@ -2290,23 +2702,21 @@ window.PremiumApp = window.PremiumApp || (function() {
     applyBridgeClasses();
     var app = webApp();
     var i;
-    // What the page before left, where the browser unloaded its document: used once.
+
     var from = navArrived;
     navArrived = null;
-    // Only the first page of a launch brings its mark up from the loading screen's (premiumbot.css fx-mark-rise).
+
     if (visits > 0 || from) {
       document.documentElement.classList.add('pm-launched');
     }
-    // A docked bar that follows a docked bar is one bar to the eye: it stands from the page's first frame, where
-    // an entrance of its own would blink it (premiumbot.css .cta-bar.is-kept). A result's bar is built further
-    // down and comes in its own time.
+
     if (barKept || (from && from.bar)) {
       var bars = document.querySelectorAll('.cta-bar');
       for (i = 0; i < bars.length; i++) {
         bars[i].classList.add('is-kept');
       }
     }
-    // A link's place, once in a launch, from the launch's first page.
+
     var link = visits > 0 ? '' : linkWaiting();
     if (visits > 0) {
       linkShow();
@@ -2316,8 +2726,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     }
     if (prizeSwapComing) {
       prizeSwapComing = false;
-      // The site's loader writes the root's classes anew with every page (main-aj.js onResult): the switch's are
-      // put back before the page's first frame.
+
       document.documentElement.classList.add('pm-swap');
       if (prizeSwap) {
         document.documentElement.classList.add('pm-swap-all');
@@ -2330,11 +2739,14 @@ window.PremiumApp = window.PremiumApp || (function() {
         document.documentElement.classList.remove(PRIZE_SWAP_CLASSES[i]);
       }
     }
-    // With the root's classes as the page will have them, so the entrances in play are the page's own.
+
+    pageShape();
+    tilesWatchStart();
+
     piecesKeep();
     var held = visits === 0 && !from ? launchHold() : 0;
     if (app && app.onEvent) {
-      // themeChanged is user-triggered while the app stays open.
+
       try {
         app.onEvent('themeChanged', applyBridgeClasses);
       } catch (error) {}
@@ -2343,13 +2755,15 @@ window.PremiumApp = window.PremiumApp || (function() {
     for (i = 0; i < pressEvents.length; i++) {
       on(document, pressEvents[i], onPress, true);
     }
-    // Ahead of the tapped element's own handler: a button that turns busy on its tap is still felt.
+
     on(document, 'click', onTapHaptic, true);
     on(document, 'click', onPieceTap, true);
     on(document, 'click', onPrizeSwitch, true);
     on(document, 'click', onLinkClick);
     on(window, 'scroll', onPageScroll);
     on(window, 'resize', ctaFit);
+    on(window, 'resize', tilesFit);
+    on(window, 'resize', wasFit);
     on(window, 'resize', piecesSoon);
     on(window, 'pageshow', planSync);
     on(window, 'pagehide', navLeave);
@@ -2396,7 +2810,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     planSync();
     giveawayUpdate();
     localizeDates();
-    // After a navigation the title takes the focus; the first page leaves it where the client put it.
+
     var title = document.querySelector('.hero-title, .screen-title');
     visits++;
     if (title && visits > 1) {
@@ -2409,7 +2823,7 @@ window.PremiumApp = window.PremiumApp || (function() {
       window.Premium3D.mount(document, !!from);
     }
     if (window.PremiumFx) {
-      // In the same task as the page, so the light and the fields are there for its first frame.
+
       window.PremiumFx.mount(document, !!from);
       if (held && window.PremiumFx.late) {
         window.PremiumFx.late(held);
@@ -2423,8 +2837,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     pageWatch();
     prizeSwapRun();
     piecesSoon();
-    // The site's own script paints the client's header and background in its own colours once, from the page's
-    // script (webapp-common.js initOnce). Where that runs after this, the page's colours are put back a task later.
+
     var token = pageToken;
     setTimeout(function() {
       loaderPlain();
@@ -2452,7 +2865,7 @@ window.PremiumApp = window.PremiumApp || (function() {
       return 'stars_gift';
     }
     if (route === 'giveaway/premium') {
-      // The one-page giveaway's switch says which prize the payment celebrates.
+
       var both = document.querySelector('[data-prize-both]');
       return both && both.getAttribute('data-prize-both') === 'stars' ? 'stars_giveaway' : 'premium_giveaway';
     }
@@ -2465,15 +2878,33 @@ window.PremiumApp = window.PremiumApp || (function() {
     return 'premium';
   }
 
-  // Theme and platform classes are wanted for the first paint, which can come before init.
+  function start() {
+    if (launch && !launch.gone) {
+
+      applyBridgeClasses();
+      var link = launch.init ? '' : linkWaiting();
+      launch.init = true;
+      launch.away = !!(link && linkRoute(link));
+      if (launch.away) {
+        linkGo(link);
+      }
+      launchTick();
+      return;
+    }
+    init();
+  }
+
+  launchTake();
+  if (!launch) {
+    launchPin();
+  }
+
   applyBridgeClasses();
 
-  // So is a link's place: the home page that the script is about to leave for it shows its mark alone.
   if (linkWaiting() && linkRoute(linkWaiting())) {
     document.documentElement.classList.add('pm-linking');
   }
 
-  // So is what a prize switch on the page before set aside, where this document is that switch's other page.
   var navArrived = navArrive();
   if (navArrived) {
     document.documentElement.classList.add('pm-launched');
@@ -2490,7 +2921,7 @@ window.PremiumApp = window.PremiumApp || (function() {
   }
 
   return {
-    init: init,
+    init: start,
     openInvoice: openInvoice,
     startPicker: startPicker,
     cleanup: cleanup
