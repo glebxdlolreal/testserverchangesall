@@ -1,3 +1,48 @@
+.bt-dialog {
+  max-width: 719px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.bt-dialog.support-form-dialog {
+  --native-font: 'Roboto', sans-serif;
+  max-width: 600px;
+  font-family: 'Roboto', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.support-form-dialog .bt-comment {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.support-form-dialog .bt-comment-text {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.support-form-dialog .cd-dialog-options .radio-item-block {
+  display: flex;
+  align-items: center;
+}
+
+.support-form-dialog .cd-dialog-options .radio-item .radio-input {
+  flex: none;
+}
+
+.support-form-dialog .cd-dialog-options .radio-item .radio-input + .radio-label {
+  padding-top: 0;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.support-form-dialog .cd-comment-input {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
 html[data-theme="dark"] .bt-dialog .cd-comment-input {
   color: var(--text);
   caret-color: var(--text);

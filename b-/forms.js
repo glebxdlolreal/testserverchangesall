@@ -137,6 +137,18 @@ var Forms = {
 
 Forms.Login = {
   init: function(options) {
+    if (options.client_id) {
+      Telegram.Login.init(options, function(result) {
+        if (result && result.id_token) {
+          Forms.Login.authRequest({id_token: result.id_token}, function() {
+            showAlert(l('SUPPORT_FORM_AUTH_FAILED'));
+          });
+        } else if (result && result.error) {
+          showAlert(l('SUPPORT_FORM_AUTH_FAILED'));
+        }
+      });
+      return;
+    }
     Telegram.Login.init(options, function(user) {
       Forms.Login.authRequest(user);
     });
@@ -144,7 +156,7 @@ Forms.Login = {
   open: function() {
     Telegram.Login.open();
   },
-  authRequest: function(data) {
+  authRequest: function(data, onError) {
     $.ajax(Forms.options.authUrl, {
       type: 'POST',
       data: data,
@@ -155,7 +167,7 @@ Forms.Login = {
       success: function(result, s, xhr) {
         if (result.pending) {
           setTimeout(function() {
-            Forms.Login.authRequest(data);
+            Forms.Login.authRequest(data, onError);
           }, 200);
         } else {
           if (Forms.options.authInDialog) {
@@ -163,10 +175,16 @@ Forms.Login = {
               showAlert(result.error);
               return;
             }
+            $('.js-web-auth').text(l('SUPPORT_FORM_AUTH_SUCCESS')).prop('disabled', true);
             Forms.Dialog.updateMessages(result);
           } else {
             location.reload();
           }
+        }
+      },
+      error: function(xhr) {
+        if (onError) {
+          onError(xhr);
         }
       }
     });
@@ -438,7 +456,9 @@ Forms.Dialog = {
   init: function() {
     var $cont = $('.bt-dialog');
     var $form = $('.cd-comment-form');
-    if (Forms.options.authInDialog && Forms.options.oauthData) {
+    if (Forms.options.authInDialog && Forms.options.oidcData) {
+      Forms.Login.init(Forms.options.oidcData);
+    } else if (Forms.options.authInDialog && Forms.options.oauthData) {
       Forms.Login.init(Forms.options.oauthData);
     }
     $($cont).on('click.curPage', '.js-web-auth', Forms.Login.open);
@@ -505,6 +525,10 @@ Forms.Dialog = {
     });
   },
   updateMessages: function(result) {
+    if (result.reset) {
+      location.reload();
+      return;
+    }
     $('.cd-comment-form').toggleClass('hide', !result.need_text_reply);
     $('.cd-comment-input-wrap').toggleClass('with-attach', !!result.need_file_reply);
     $('.bt-restart-form').toggleClass('hide', !result.need_restart);
