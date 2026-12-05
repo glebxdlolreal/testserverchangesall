@@ -82,6 +82,12 @@ html[data-theme="dark"] .bt-dialog .cd-comment-input {
   line-height: 18px;
 }
 
+html[data-theme="dark"] .turnstile-loading {
+  border-color: #555;
+  background: #333;
+  color: #e0e0e0;
+}
+
 .turnstile-loading-spinner {
   flex: none;
   width: 14px;
@@ -91,6 +97,11 @@ html[data-theme="dark"] .bt-dialog .cd-comment-input {
   border-top-color: #777;
   border-radius: 50%;
   animation: turnstile-loading-spin .8s linear infinite;
+}
+
+html[data-theme="dark"] .turnstile-loading-spinner {
+  border-color: #666;
+  border-top-color: #e0e0e0;
 }
 
 @keyframes turnstile-loading-spin {

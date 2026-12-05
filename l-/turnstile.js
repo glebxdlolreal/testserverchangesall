@@ -289,7 +289,7 @@ var Turnstile = {
         callback: function(token) {
           Turnstile.onSuccess(state, token);
         },
-        theme: el.attr('data-theme') || 'light'
+        theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
       });
       state.widgetId = widget_id;
       el.data('cf-widget-id', widget_id);
