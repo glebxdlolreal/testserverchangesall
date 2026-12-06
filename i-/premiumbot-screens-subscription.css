@@ -286,13 +286,12 @@
   outline-color: var(--premium-3);
 }
 
-:is(.home--paywall, .subscription--paywall, .subscription--upgrade, .commerce--gift):has(.plan-emphasis--strong .cell-input:checked) .cta-button--premium:not([aria-disabled='true'])::before,
-:is(.home--paywall, .subscription--paywall, .subscription--upgrade, .commerce--gift):has(.plan-emphasis--strong .cell-input:checked) .cta-button--premium:not([aria-disabled='true']) > .fx-flow {
+:is(.home--paywall, .subscription--paywall, .subscription--upgrade, .commerce--gift):has(.plan-emphasis--strong .cell-input:checked) .cta-button--premium:not([aria-disabled='true'])::before {
   opacity: 1;
 }
 
 :is(.subscription, .commerce--gift) .cta-button--premium.is-pressed::before,
-:is(.subscription, .commerce--gift) .cta-button--premium.is-pressed > :is(.fx-flow, .fx-liquid) {
+:is(.subscription, .commerce--gift) .cta-button--premium.is-pressed > .fx-liquid {
   filter: brightness(0.9);
 }
 

@@ -594,33 +594,7 @@
   opacity: 1;
 }
 
-.fx-ring {
-  display: none;
-}
-
 @supports ((-webkit-mask-composite: xor) or (mask-composite: exclude)) {
-
-  .cell--plan.plan-emphasis--strong .plan-fill.has-flow::after {
-    content: none;
-    animation: none;
-  }
-
-  .fx-ring {
-    display: block;
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    border-radius: inherit;
-    padding: 1.5px;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
-    -webkit-mask-clip: content-box, border-box;
-    -webkit-mask-composite: xor;
-    mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
-    mask-clip: content-box, border-box;
-    mask-composite: exclude;
-  }
-
   .cell--plan.plan-emphasis--strong .plan-fill::after {
     padding: 1.5px;
     background: var(--premium-flow);
