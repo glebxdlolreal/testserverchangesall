@@ -544,7 +544,13 @@ Forms.Dialog = {
       }
       $comments.appendTo($commentsWrap);
       Forms.Dialog.updateOptions($comments);
+      var previous_prompt_id = Forms.Dialog.promptMsgId;
       Forms.Dialog.syncPrompt($comments, result.replace);
+      if (Forms.options.promptBinding &&
+          previous_prompt_id &&
+          Forms.Dialog.promptMsgId !== previous_prompt_id) {
+        $commentsWrap.find('.bt-comment[data-comment-id="' + previous_prompt_id + '"]').attr('data-dialog-answered', '1');
+      }
       Forms.options.renderMessageExtensions($commentsWrap, result);
       var $appended_comments = $comments.filter('.bt-comment').add($comments.find('.bt-comment'));
       if ($appended_comments.length) {

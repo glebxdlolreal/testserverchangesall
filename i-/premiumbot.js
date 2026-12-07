@@ -2782,6 +2782,9 @@ window.PremiumApp = window.PremiumApp || (function() {
     cleanup();
     var app = webApp();
     if (!getAllowsToWritePM() && app.isVersionAtLeast('6.9') && typeof app.requestWriteAccess === 'function') {
+      bind('.js-request-pm', 'click', function() {
+        requestToWritePM();
+      });
       requestToWritePM().then(function(granted) {
         if (granted) {
           window.location.reload();
