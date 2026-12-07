@@ -12,6 +12,97 @@
   line-height: 1.5;
 }
 
+.support-form-start-over {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 34px;
+  margin-bottom: 12px;
+}
+
+.support-form-start-over-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #707070;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.support-form-start-over-toggle:hover,
+.support-form-start-over-toggle:focus {
+  outline: none;
+  background: rgba(0, 136, 204, .08);
+  color: #0088cc;
+  box-shadow: 0 0 0 2px rgba(0, 136, 204, .08);
+  text-decoration: none;
+}
+
+.support-form-start-over-toggle:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+.support-form-start-over-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -3px;
+}
+
+.support-form-start-over-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.support-form-start-over-confirm .btn {
+  margin: 0;
+}
+
+.support-form-start-over-confirm .btn-default {
+  border: 1px solid rgba(0, 0, 0, .14);
+  background: transparent;
+  color: #0088cc;
+}
+
+.support-form-start-over-confirm .btn-default:hover,
+.support-form-start-over-confirm .btn-default:focus {
+  border-color: rgba(0, 136, 204, .4);
+  background: rgba(0, 136, 204, .08);
+  color: #0088cc;
+}
+
+html[data-theme="dark"] .support-form-start-over-toggle {
+  color: #aaa;
+}
+
+html[data-theme="dark"] .support-form-start-over-toggle:hover,
+html[data-theme="dark"] .support-form-start-over-toggle:focus {
+  background: rgba(80, 180, 255, .12);
+  color: #80c8ff;
+  box-shadow: 0 0 0 2px rgba(80, 180, 255, .08);
+}
+
+html[data-theme="dark"] .support-form-start-over-confirm .btn-default {
+  border-color: #555;
+  background: transparent;
+  color: #80c8ff;
+}
+
+html[data-theme="dark"] .support-form-start-over-confirm .btn-default:hover,
+html[data-theme="dark"] .support-form-start-over-confirm .btn-default:focus {
+  border-color: #777;
+  background: rgba(80, 180, 255, .12);
+  color: #a3d8ff;
+}
+
 .support-form-dialog .bt-comment {
   font-size: 15px;
   line-height: 1.5;

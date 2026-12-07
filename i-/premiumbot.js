@@ -2780,11 +2780,20 @@ window.PremiumApp = window.PremiumApp || (function() {
 
   function init() {
     cleanup();
+    var app = webApp();
+    if (!getAllowsToWritePM() && app.isVersionAtLeast('6.9') && typeof app.requestWriteAccess === 'function') {
+      requestToWritePM().then(function(granted) {
+        if (granted) {
+          // The permission shell never asked the premium service for data before permission.
+          // Now that it exists, reload with authorization established.
+          window.location.reload();
+        }
+      });
+      return;
+    }
     loaderPlain();
     applyBridgeClasses();
-    var app = webApp();
     var i;
-
     var from = navArrived;
     navArrived = null;
 
