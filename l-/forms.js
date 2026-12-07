@@ -570,9 +570,9 @@ Forms.Dialog = {
     Forms.apiRequest('initDialog', {
       init_hash: init_hash
     }, function(result) {
-      $dialog.data('restartSubmitting', false);
-      $controls.prop('disabled', false);
       if (result.error) {
+        $dialog.data('restartSubmitting', false);
+        $controls.prop('disabled', false);
         return showAlert(result.error);
       }
       location.reload();

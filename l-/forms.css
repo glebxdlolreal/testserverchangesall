@@ -100,8 +100,8 @@
 .support-form-start-over-confirm .btn-primary:hover,
 .support-form-start-over-confirm .btn-primary:focus {
   border: 0;
-  background: rgba(0, 136, 204, .1);
-  color: #0088cc;
+  background: rgba(217, 83, 79, .1);
+  color: #d9534f;
   box-shadow: none;
 }
 
@@ -116,11 +116,15 @@
 }
 
 .support-form-start-over-confirm .btn-default:hover,
-.support-form-start-over-confirm .btn-default:focus,
-.support-form-start-over-confirm .btn-primary:hover,
-.support-form-start-over-confirm .btn-primary:focus {
+.support-form-start-over-confirm .btn-default:focus {
   background: rgba(0, 136, 204, .16);
   color: #0088cc;
+}
+
+.support-form-start-over-confirm .btn-primary:hover,
+.support-form-start-over-confirm .btn-primary:focus {
+  background: rgba(217, 83, 79, .16);
+  color: #d9534f;
 }
 
 .support-form-start-over.is-confirming .support-form-start-over-toggle {
@@ -169,17 +173,21 @@ html[data-theme="dark"] .support-form-start-over-confirm .btn-primary,
 html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:hover,
 html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:focus {
   border: 0;
-  background: var(--d-accent-soft);
-  color: var(--d-accent-bright);
+  background: rgba(239, 154, 154, .1);
+  color: #ef9a9a;
   box-shadow: none;
 }
 
 html[data-theme="dark"] .support-form-start-over-confirm .btn-default:hover,
-html[data-theme="dark"] .support-form-start-over-confirm .btn-default:focus,
-html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:hover,
-html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:focus {
+html[data-theme="dark"] .support-form-start-over-confirm .btn-default:focus {
   background: color-mix(in srgb, var(--d-accent) 24%, transparent);
   color: var(--d-accent-bright);
+}
+
+html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:hover,
+html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:focus {
+  background: rgba(239, 154, 154, .18);
+  color: #ef9a9a;
 }
 
 @media (max-width: 600px) {
