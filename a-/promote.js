@@ -847,6 +847,7 @@ var NewAd = {
   onIntersectTopicsChange: function() {
     NewAd.updateAdTargetOverview();
     NewAd.saveDraftAuto(true);
+    NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
   },
   onExcludeChannelTopicChange: function() {
     if ($(this).prop('checked')) {
@@ -855,6 +856,7 @@ var NewAd = {
     }
     NewAd.updateAdTargetOverview();
     NewAd.saveDraftAuto(true);
+    NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
   },
   onOnlyChannelTopicChange: function() {
     if ($(this).prop('checked')) {
@@ -865,6 +867,7 @@ var NewAd = {
     }
     NewAd.updateAdTargetOverview();
     NewAd.saveDraftAuto(true);
+    NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
   },
   onActiveChange: function() {
     var $form = $(this.form);
@@ -951,6 +954,7 @@ var NewAd = {
     Ads.hideFieldError(devideField);
     NewAd.updateAdTargetOverview();
     NewAd.saveDraftAuto(true);
+    NewAd.cpmRecommendationCheckDelayed($form);
   },
   eUseCpmRecommendation: function(e) {
     e.preventDefault();
@@ -983,10 +987,16 @@ var NewAd = {
     $hint.attr('title', l('WEB_AD_CPM_BASED_ON_WINNING_BIDS', {window_days: response.window_days}));
     $hint.html(html);
   },
+  cpmRecommendationCheckDelayed: function($form) {
+    clearTimeout($form.data('cpmRecommendationTimer'));
+    $form.data('cpmRecommendationTimer', setTimeout(function() {
+      NewAd.cpmRecommendationCheck($form);
+    }, 0));
+  },
   cpmRecommendationCheck: function($form) {
     var target_type = $form.field('target_type').value();
     if (Aj.state.cpmRecommendationEnabled === false ||
-        (target_type !== 'channels' && !Aj.state.adId)) {
+        (['channels', 'users'].indexOf(target_type) === -1 && !Aj.state.adId)) {
       $form.data('cpmRecommendationSignature', false);
       NewAd.updateCpmRecommendation($form, false);
       return;
@@ -1003,7 +1013,19 @@ var NewAd = {
     if ($form.field('picture').prop('checked')) {
       params.picture = 1;
     }
-    var supported_fields = ['langs', 'topics', 'exclude_topics', 'channels', 'exclude_channels'];
+    if (target_type === 'users') {
+      params.placement = $form.field('placement').value();
+      params.device = $form.field('device').data('value');
+      var user_flags = ['intersect_topics', 'exclude_politic', 'only_politic', 'exclude_crypto', 'only_crypto'];
+      for (var i = 0; i < user_flags.length; i++) {
+        if ($form.field(user_flags[i]).prop('checked')) {
+          params[user_flags[i]] = 1;
+        }
+      }
+    }
+    var supported_fields = ['langs', 'topics', 'exclude_topics', 'channels', 'exclude_channels',
+      'countries', 'locations', 'user_langs', 'user_topics', 'exclude_user_topics',
+      'user_channels', 'exclude_user_channels', 'audiences', 'exclude_audiences'];
     if (Aj.state.selectList) {
       for (var i = 0; i < Aj.state.selectList.length; i++) {
         var selectData = Aj.state.selectList[i];
@@ -1419,6 +1441,9 @@ var NewAd = {
     }
     if (!Aj.state.adId) {
       NewAd.updateAdTargetOverview();
+      if (Aj.state.$form.field('target_type').value() === 'users') {
+        NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
+      }
     }
   },
   eDeselectAll: function(e) {
