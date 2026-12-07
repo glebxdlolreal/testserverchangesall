@@ -614,7 +614,7 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (!getAllowsToWritePM()) {
       requestToWritePM().then(function(granted) {
         if (granted) {
-          window.location.href = window.location.href;
+          openInvoice(url, resultFlow, button);
         }
       });
       return;
