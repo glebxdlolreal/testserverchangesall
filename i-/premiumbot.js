@@ -2784,9 +2784,9 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (!getAllowsToWritePM() && app.isVersionAtLeast('6.9') && typeof app.requestWriteAccess === 'function') {
       requestToWritePM().then(function(granted) {
         if (granted) {
-          // The permission shell never asked the premium service for data before permission.
-          // Now that it exists, reload with authorization established.
           window.location.reload();
+        } else {
+          showBanner(scriptText('pm-required'));
         }
       });
       return;
