@@ -953,20 +953,31 @@ var NewAd = {
   updateCpmRecommendation: function($form, response) {
     $form.data('cpmRecommendationResponse', response);
     var $hint = $form.find('.js-cpm-recommendation');
-    if (!response || !response.available || !response.recommendation) {
-      $hint.empty();
+    if (!response || !response.currency_factor || !response.low || !response.recommended || !response.high) {
+      $hint.empty().removeAttr('title');
       return;
     }
-    var recommendation = response.recommendation;
     var currency_factor = response.currency_factor;
-    var median = recommendation.recommended_cpm[1];
-    var html = 'Recommended CPM: <strong>' + Ads.wrapAmount(median.cpm / currency_factor) + '</strong>';
     var cpm_value = Ads.amountFieldValue($form, 'cpm');
+    var $cpmField = $form.field('cpm');
+    if ((cpm_value === false || cpm_value <= 0) && !$cpmField.value()) {
+      $cpmField.value(Ads.wrapAmount(response.recommended / currency_factor, true, true));
+      Ads.updateAmountEurValue($cpmField.get(0));
+      cpm_value = Ads.amountFieldValue($form, 'cpm');
+    }
+    var range_text;
+    if (response.low === response.high) {
+      range_text = Ads.wrapAmount(response.recommended / currency_factor);
+    } else {
+      range_text = Ads.wrapAmount(response.low / currency_factor) + ' – ' + Ads.wrapAmount(response.high / currency_factor);
+    }
+    var html = l('WEB_AD_CPM_RECOMMENDED') + ': <strong>' + range_text + '</strong>';
+    $hint.attr('title', l('WEB_AD_CPM_BASED_ON_WINNING_BIDS', {window_days: response.window_days}));
     if (cpm_value !== false && cpm_value > 0) {
       var closest_point = false;
       var closest_distance = false;
-      for (var i = 0; i < recommendation.curve.length; i++) {
-        var point = recommendation.curve[i];
+      for (var i = 0; i < response.curve.length; i++) {
+        var point = response.curve[i];
         var bid_value = point.bid / currency_factor;
         var distance = Math.abs(Math.log(cpm_value / bid_value));
         if (closest_distance === false || distance < closest_distance) {
@@ -975,13 +986,18 @@ var NewAd = {
         }
       }
       if (closest_point) {
-        html += '<br>' + formatNumber(Math.round(closest_point.views_per_day), 0, '.', ',') + ' views/day, ~' +
-          Ads.wrapAmount(closest_point.spend_per_day / currency_factor) + '/day';
+        html += '<br>' + l('WEB_AD_VIEWS_PER_DAY', {views: formatNumber(Math.round(closest_point.views_per_day), 0, '.', ',')});
+        html += '<br>' + l('WEB_AD_SPEND_PER_DAY', {amount: '~' + Ads.wrapAmount(closest_point.spend_per_day / currency_factor)});
       }
-    }
-    html += '<br>' + formatNumber(recommendation.views, 0, '.', ',') + ' historical filled views in ' + recommendation.days + ' days';
-    if (recommendation.low_confidence) {
-      html += ' — low confidence';
+      var hint_key = false;
+      if (cpm_value < response.low / currency_factor) {
+        hint_key = 'WEB_AD_FEWER_VIEWS_LIKELY';
+      } else if (cpm_value > response.high / currency_factor) {
+        hint_key = 'WEB_AD_MOST_AVAILABLE_VIEWS';
+      } else {
+        hint_key = 'WEB_AD_ABOUT_HALF_VIEWS';
+      }
+      html += '<br>' + l(hint_key);
     }
     $hint.html(html);
   },
