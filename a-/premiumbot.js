@@ -560,24 +560,12 @@ window.PremiumApp = window.PremiumApp || (function() {
     return true;
   }
 
-  // Funnel telemetry, best effort: it never blocks or disturbs the payment flow.
-  function logInvoice(flow, status) {
-    if (!window.Aj || !Aj.apiRequest) {
-      return;
-    }
-    try {
-      Aj.apiRequest('logInvoice', {flow: flow, status: status}, function() {});
-    } catch (error) {}
-  }
-
   function openInvoice(url, resultFlow, button) {
     var app = webApp();
     if (!app || !url) {
       return;
     }
-    var flow = resultFlow || inferResultFlow();
     if (!app.isVersionAtLeast('6.1') || unanswered[url]) {
-      logInvoice(flow, 'open');
       app.openTelegramLink(url);
       return;
     }
@@ -602,7 +590,6 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (app.platform === 'ios') {
       document.addEventListener('pointerdown', noteInvoiceTap, true);
     }
-    logInvoice(flow, 'open');
     try {
       app.openInvoice(url, function(status) {
         delete unanswered[url];
@@ -617,7 +604,6 @@ window.PremiumApp = window.PremiumApp || (function() {
         if (status !== 'paid' && status !== 'failed' && status !== 'cancelled') {
           status = 'pending';
         }
-        logInvoice(flow, status);
         if (status === 'paid') {
           hapticNotify('success');
           openPage('/premiumbot/result/paid/' + (resultFlow || 'premium'));
@@ -2235,7 +2221,7 @@ window.PremiumApp = window.PremiumApp || (function() {
 
   function onTouchGuard(event) {
     if (event.type === 'touchstart') {
-      touchOwn = !!(event.target && event.target.closest && event.target.closest('.perk-strip.is-live, .chips, .orbit > .icon-tile'));
+      touchOwn = !!(event.target && event.target.closest && event.target.closest('.perk-strip.is-live, .chips'));
     }
     if (touchOwn) {
       event.stopPropagation();

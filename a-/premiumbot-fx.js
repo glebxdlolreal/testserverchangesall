@@ -1177,46 +1177,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     return layer;
   }
 
-  function mountFlow(root) {
-    var runs = typeof document.getAnimations === 'function' ? document.getAnimations() : [];
-    var buttons = root.querySelectorAll('.cta-button--premium');
-    var fills = root.querySelectorAll('.cell--plan.plan-emphasis--strong .plan-fill');
-    var i;
-    for (i = 0; i < buttons.length; i++) {
-      if (!buttons[i].querySelector(':scope > .fx-flow')) {
-        buttons[i].insertBefore(pathLayer(buttons[i], 'fx-flow'), buttons[i].firstChild);
-      }
-    }
-    for (i = 0; i < fills.length; i++) {
-      var fill = fills[i];
-      if (fill.querySelector(':scope > .fx-ring')) {
-        continue;
-      }
-      var was = null;
-      for (var j = 0; j < runs.length; j++) {
-        var effect = runs[j].effect;
-        if (runs[j].animationName === 'fx-in-open' && effect && effect.target === fill && effect.pseudoElement === '::after') {
-          was = runs[j];
-        }
-      }
-
-      var at = was ? was.currentTime : null;
-      var ring = pathLayer(fill, 'fx-ring');
-      fill.classList.add('has-flow');
-      var now = typeof ring.getAnimations === 'function' ? ring.getAnimations() : [];
-      for (var k = 0; k < now.length; k++) {
-        if (now[k].animationName !== 'fx-in-open') {
-          continue;
-        }
-        if (!was) {
-          now[k].finish();
-        } else if (at !== null) {
-          now[k].currentTime = at;
-        }
-      }
-    }
-  }
-
   function pathOpen() {
     return appActive && document.visibilityState !== 'hidden' && !reducedMotion() && !document.documentElement.classList.contains('fx-snap');
   }
@@ -1636,7 +1596,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       }
       if (!el.matches('.plan-was, .plan-rate, .plan-unit')) {
 
-        if (el.matches('.plan-tab, .plan-fill, .fx-ring, .cell-check, .cell-check .icon') && running[i].currentTime < running[i].effect.getTiming().delay) {
+        if (el.matches('.plan-tab, .plan-fill, .cell-check, .cell-check .icon') && running[i].currentTime < running[i].effect.getTiming().delay) {
           running[i].cancel();
         }
         continue;
@@ -2726,29 +2686,16 @@ window.PremiumFx = window.PremiumFx || (function() {
     return window.innerHeight - (screen ? parseFloat(getComputedStyle(screen).paddingBottom) || 16 : 16);
   }
 
-  function perksHold(p, height, scroll) {
+  function perksHold(p, height) {
     if (p.held === undefined) {
-      var page = scroll ? document.body : document.documentElement;
-      p.held = { page: page, was: page.style.minHeight };
-      if (!scroll) {
-
-        p.held.loose = function() {
-          perksFree(p);
-        };
-        window.addEventListener('scroll', p.held.loose);
-        window.addEventListener('resize', p.held.loose);
-      }
+      p.held = document.body.style.minHeight;
     }
-    p.held.page.style.minHeight = height + 'px';
+    document.body.style.minHeight = height + 'px';
   }
 
   function perksFree(p) {
     if (p.held !== undefined) {
-      if (p.held.loose) {
-        window.removeEventListener('scroll', p.held.loose);
-        window.removeEventListener('resize', p.held.loose);
-      }
-      p.held.page.style.minHeight = p.held.was;
+      document.body.style.minHeight = p.held;
       p.held = undefined;
 
       layoutLight();
@@ -2770,10 +2717,10 @@ window.PremiumFx = window.PremiumFx || (function() {
 
   function perksFollow(p, grow, foot, tall) {
     var over = foot - perksEnd(p);
-    perksHold(p, tall, over > PERKS_NEAR);
     if (over <= PERKS_NEAR) {
       return;
     }
+    perksHold(p, tall);
     perksScroll(p, grow, window.pageYOffset + over);
   }
 
@@ -3030,8 +2977,8 @@ window.PremiumFx = window.PremiumFx || (function() {
     p.moves.push(shrink);
     p.section.classList.add('is-closing');
     p.busy = shrink;
-    perksHold(p, open, window.pageYOffset > most);
     if (window.pageYOffset > most) {
+      perksHold(p, open);
       p.back = most;
       perksScroll(p, shrink, most);
     }
@@ -3331,7 +3278,6 @@ window.PremiumFx = window.PremiumFx || (function() {
         app.onEvent('deactivated', onInactive);
       }
     }
-    mountFlow(root);
     mountPath(root);
     mountPlans(root);
     mountPerks(root);

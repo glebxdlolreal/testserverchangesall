@@ -198,9 +198,6 @@ var Ads = {
       }
     }
     Ads.updateAmountEurValue(this);
-    if (this.name === 'cpm') {
-      NewAd.updateCpmRecommendation($(this).parents('form'), $(this).parents('form').data('cpmRecommendationResponse'));
-    }
   },
   updateField: function($fieldEl, focused) {
     var $formGroup = $fieldEl.fieldEl().parents('.form-group');
@@ -630,7 +627,6 @@ var NewAd = {
       NewAd.updateAdMedia(state.mediaField);
       NewAd.updateAdPreview(state.$form, state.previewData);
       NewAd.updateAdTargetOverview();
-      NewAd.cpmRecommendationCheck(state.$form);
       setTimeout(function() {
         state.titleField.focusAndSelect();
       }, 50);
@@ -950,82 +946,7 @@ var NewAd = {
     NewAd.updateAdTargetOverview();
     NewAd.saveDraftAuto(true);
   },
-  updateCpmRecommendation: function($form, response) {
-    $form.data('cpmRecommendationResponse', response);
-    var $hint = $form.find('.js-cpm-recommendation');
-    if (!response || !response.available || !response.recommendation) {
-      $hint.empty();
-      return;
-    }
-    var recommendation = response.recommendation;
-    var currency_factor = response.currency_factor;
-    var median = recommendation.recommended_cpm[1];
-    var html = 'Recommended CPM: <strong>' + Ads.wrapAmount(median.cpm / currency_factor) + '</strong>';
-    var cpm_value = Ads.amountFieldValue($form, 'cpm');
-    if (cpm_value !== false && cpm_value > 0) {
-      var closest_point = false;
-      var closest_distance = false;
-      for (var i = 0; i < recommendation.curve.length; i++) {
-        var point = recommendation.curve[i];
-        var bid_value = point.bid / currency_factor;
-        var distance = Math.abs(Math.log(cpm_value / bid_value));
-        if (closest_distance === false || distance < closest_distance) {
-          closest_point = point;
-          closest_distance = distance;
-        }
-      }
-      if (closest_point) {
-        html += '<br>' + formatNumber(Math.round(closest_point.views_per_day), 0, '.', ',') + ' views/day, ~' +
-          Ads.wrapAmount(closest_point.spend_per_day / currency_factor) + '/day';
-      }
-    }
-    html += '<br>' + formatNumber(recommendation.views, 0, '.', ',') + ' historical filled views in ' + recommendation.days + ' days';
-    if (recommendation.low_confidence) {
-      html += ' — low confidence';
-    }
-    $hint.html(html);
-  },
-  cpmRecommendationCheck: function($form) {
-    var target_type = $form.field('target_type').value();
-    if (Aj.state.cpmRecommendationEnabled === false ||
-        (target_type !== 'channels' && !Aj.state.adId)) {
-      $form.data('cpmRecommendationSignature', false);
-      NewAd.updateCpmRecommendation($form, false);
-      return;
-    }
-    var params = {
-      owner_id: Aj.state.ownerId,
-      target_type: target_type,
-      text: $form.field('text').value(),
-      media: $form.field('media').value()
-    };
-    if (Aj.state.adId) {
-      params.ad_id = Aj.state.adId;
-    }
-    if ($form.field('picture').prop('checked')) {
-      params.picture = 1;
-    }
-    var supported_fields = ['langs', 'topics', 'exclude_topics', 'channels', 'exclude_channels'];
-    if (Aj.state.selectList) {
-      for (var i = 0; i < Aj.state.selectList.length; i++) {
-        var selectData = Aj.state.selectList[i];
-        if (supported_fields.indexOf(selectData.field) === -1) {
-          continue;
-        }
-        var values = $form.field(selectData.field).data('value') || [];
-        params[selectData.field] = selectData.single_value ? values : values.join(';');
-      }
-    }
-    var request_signature = JSON.stringify(params);
-    $form.data('cpmRecommendationSignature', request_signature);
-    Aj.apiRequest('getAdCpmRecommendation', params, function(result) {
-      if ($form.data('cpmRecommendationSignature') === request_signature) {
-        NewAd.updateCpmRecommendation($form, result);
-      }
-    });
-  },
   adPostCheck: function($form, try_index) {
-    NewAd.cpmRecommendationCheck($form);
     var textField = $form.field('text');
     var promoteUrlField = $form.field('promote_url');
     var buttonField = $form.field('button');
@@ -3936,7 +3857,6 @@ var EditAd = {
       state.useScheduleCheckbox.fieldEl().on('change.curPage', NewAd.onUseScheduleChange);
       NewAd.updateAdMedia(state.mediaField);
       NewAd.updateAdPreview(state.$form, state.previewData);
-      NewAd.cpmRecommendationCheck(state.$form);
       Aj.onLoad(function(state) {
         state.initFormData = EditAd.getFormData(state.$form);
         state.initPreviewFormData = NewAd.getPreviewFormData();
