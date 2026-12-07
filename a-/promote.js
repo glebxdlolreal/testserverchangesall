@@ -999,7 +999,7 @@ var NewAd = {
   cpmRecommendationCheck: function($form) {
     var target_type = $form.field('target_type').value();
     if (Aj.state.cpmRecommendationEnabled === false ||
-        (['channels', 'users'].indexOf(target_type) === -1 && !Aj.state.adId)) {
+        (['channels', 'users', 'bots', 'search'].indexOf(target_type) === -1 && !Aj.state.adId)) {
       $form.data('cpmRecommendationSignature', false);
       $form.data('cpmRecommendationResponseSignature', false);
       NewAd.updateCpmRecommendation($form, false);
@@ -1029,7 +1029,8 @@ var NewAd = {
     }
     var supported_fields = ['langs', 'topics', 'exclude_topics', 'channels', 'exclude_channels',
       'countries', 'locations', 'user_langs', 'user_topics', 'exclude_user_topics',
-      'user_channels', 'exclude_user_channels', 'audiences', 'exclude_audiences'];
+      'user_channels', 'exclude_user_channels', 'audiences', 'exclude_audiences',
+      'bots', 'search_queries', 'search_countries'];
     if (Aj.state.selectList) {
       for (var i = 0; i < Aj.state.selectList.length; i++) {
         var selectData = Aj.state.selectList[i];
@@ -1446,7 +1447,7 @@ var NewAd = {
     }
     if (!Aj.state.adId) {
       NewAd.updateAdTargetOverview();
-      if (Aj.state.$form.field('target_type').value() === 'users') {
+      if (['users', 'bots', 'search'].indexOf(Aj.state.$form.field('target_type').value()) !== -1) {
         NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
       }
     }
