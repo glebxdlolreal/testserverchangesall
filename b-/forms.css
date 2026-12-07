@@ -119,3 +119,42 @@ html[data-theme="dark"] .turnstile-loading-spinner {
     animation: none;
   }
 }
+
+.bt-dialog .cd-dialog-priority-payment {
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.bt-dialog .cd-dialog-priority-title {
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.bt-dialog .cd-dialog-priority-status {
+  margin-top: 10px;
+  color: #707070;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.bt-dialog .cd-dialog-priority-error {
+  color: #a94442;
+}
+
+html[data-theme="dark"] .bt-dialog .cd-dialog-priority-payment {
+  border-color: #555;
+  background: #333;
+}
+
+html[data-theme="dark"] .bt-dialog .cd-dialog-priority-status {
+  color: #c0c0c0;
+}
+
+html[data-theme="dark"] .bt-dialog .cd-dialog-priority-error {
+  color: #ef9a9a;
+}
