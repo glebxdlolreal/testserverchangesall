@@ -570,9 +570,53 @@ window.PremiumApp = window.PremiumApp || (function() {
     } catch (error) {}
   }
 
+  var curAllowsToWritePM = null;
+  var writeAccessPromise = false;
+
+  function getAllowsToWritePM() {
+    if (curAllowsToWritePM === null) {
+      var app = webApp();
+      curAllowsToWritePM = app && app.initDataUnsafe && app.initDataUnsafe.user
+        ? !!app.initDataUnsafe.user.allows_write_to_pm
+        : false;
+    }
+    return curAllowsToWritePM;
+  }
+
+  function requestToWritePM() {
+    var app = webApp();
+    if (!app || getAllowsToWritePM()) {
+      return Promise.resolve(true);
+    }
+    if (writeAccessPromise) {
+      return writeAccessPromise;
+    }
+    if (!app.requestWriteAccess) {
+      return Promise.resolve(false);
+    }
+    writeAccessPromise = new Promise(function(resolve) {
+      app.requestWriteAccess(function(granted) {
+        writeAccessPromise = false;
+        if (granted) {
+          curAllowsToWritePM = true;
+        }
+        resolve(!!granted);
+      });
+    });
+    return writeAccessPromise;
+  }
+
   function openInvoice(url, resultFlow, button) {
     var app = webApp();
     if (!app || !url) {
+      return;
+    }
+    if (!getAllowsToWritePM()) {
+      requestToWritePM().then(function(granted) {
+        if (granted) {
+          openInvoice(url, resultFlow, button);
+        }
+      });
       return;
     }
     var flow = resultFlow || inferResultFlow();
