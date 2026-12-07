@@ -958,13 +958,6 @@ var NewAd = {
       return;
     }
     var currency_factor = response.currency_factor;
-    var cpm_value = Ads.amountFieldValue($form, 'cpm');
-    var $cpmField = $form.field('cpm');
-    if ((cpm_value === false || cpm_value <= 0) && !$cpmField.value()) {
-      $cpmField.value(Ads.wrapAmount(response.recommended / currency_factor, true, true));
-      Ads.updateAmountEurValue($cpmField.get(0));
-      cpm_value = Ads.amountFieldValue($form, 'cpm');
-    }
     var range_text;
     if (response.low === response.high) {
       range_text = Ads.wrapAmount(response.recommended / currency_factor);
