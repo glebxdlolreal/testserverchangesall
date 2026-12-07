@@ -297,6 +297,7 @@ var Ads = {
     var $form = $(form);
     $('.pr-form-control', $form).each(function(){ Ads.fieldInit(this); });
     $('.js-amount-input', $form).on('keyup change input', Ads.eUpdateAmountField);
+    $form.on('click.curPage', '.js-cpm-use-recommended', NewAd.eUseCpmRecommendation);
     $('input.checkbox,input.radio', $form).on('focus blur', Ads.eUpdateField);
     $('input[data-type="schedule"]', $form).initSchedule();
     $('input[type="date"]', $form).initDatePicker();
@@ -317,6 +318,7 @@ var Ads = {
     var $form = $(form);
     $('.pr-form-control', $form).each(function(){ Ads.fieldDestroy(this); });
     $('.js-amount-input', $form).off('keyup change input', Ads.eUpdateAmountField);
+    $form.off('click.curPage', '.js-cpm-use-recommended', NewAd.eUseCpmRecommendation);
     $('input.checkbox,input.radio', $form).off('focus blur', Ads.eUpdateField);
     $('input[data-type="schedule"]', $form).destroySchedule();
     $('input[type="date"]', $form).destroyDatePicker();
@@ -950,6 +952,18 @@ var NewAd = {
     NewAd.updateAdTargetOverview();
     NewAd.saveDraftAuto(true);
   },
+  eUseCpmRecommendation: function(e) {
+    e.preventDefault();
+    var $form = $(this).parents('form');
+    var response = $form.data('cpmRecommendationResponse');
+    if (!response || !response.currency_factor || !response.recommended) {
+      return false;
+    }
+    var $cpmField = $form.field('cpm');
+    $cpmField.value(Ads.wrapAmount(response.recommended / response.currency_factor, true, true)).trigger('change');
+    NewAd.saveDraftAuto(true);
+    return false;
+  },
   updateCpmRecommendation: function($form, response) {
     $form.data('cpmRecommendationResponse', response);
     var $hint = $form.find('.js-cpm-recommendation');
@@ -964,7 +978,8 @@ var NewAd = {
     } else {
       range_text = Ads.wrapAmount(response.low / currency_factor) + ' – ' + Ads.wrapAmount(response.high / currency_factor);
     }
-    var html = l('WEB_AD_CPM_RECOMMENDED') + ': <strong>' + range_text + '</strong>';
+    var html = l('WEB_AD_CPM_RECOMMENDED') + ': <strong>' + range_text + '</strong>' +
+      ' · <a href="#" class="js-cpm-use-recommended">' + l('WEB_AD_CPM_USE_RECOMMENDED') + '</a>';
     $hint.attr('title', l('WEB_AD_CPM_BASED_ON_WINNING_BIDS', {window_days: response.window_days}));
     $hint.html(html);
   },
