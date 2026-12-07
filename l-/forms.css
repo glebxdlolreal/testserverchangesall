@@ -13,33 +13,38 @@
 }
 
 .support-form-start-over {
-  display: flex;
-  justify-content: flex-end;
-  min-height: 34px;
-  margin-bottom: 12px;
+  position: fixed;
+  z-index: 900;
+  top: 64px;
+  right: 20px;
 }
 
 .support-form-start-over-toggle {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
+  padding: 6px 9px;
+  border: 1px solid rgba(0, 0, 0, .06);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .9);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .06);
   color: #707070;
   cursor: pointer;
   font-family: inherit;
   font-size: 14px;
   line-height: 20px;
+  opacity: 1;
+  transition: opacity .14s ease, visibility 0s, background-color .15s ease, color .15s ease;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
 .support-form-start-over-toggle:hover,
 .support-form-start-over-toggle:focus {
   outline: none;
-  background: rgba(0, 136, 204, .08);
+  background: rgba(255, 255, 255, .98);
   color: #0088cc;
-  box-shadow: 0 0 0 2px rgba(0, 136, 204, .08);
+  box-shadow: 0 2px 12px rgba(0, 136, 204, .12);
   text-decoration: none;
 }
 
@@ -55,52 +60,138 @@
 }
 
 .support-form-start-over-confirm {
+  position: absolute;
+  top: 0;
+  right: 0;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 3px;
+  border: 1px solid rgba(0, 0, 0, .06);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .08);
+  clip-path: inset(0 0 0 100% round 8px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: clip-path .24s cubic-bezier(.22, 1, .36, 1), opacity .12s ease, visibility 0s linear .24s;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
-.support-form-start-over-confirm .btn {
+.support-form-start-over-confirm button.btn {
   margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: #707070;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.support-form-start-over-confirm .btn-primary,
+.support-form-start-over-confirm .btn-primary:hover,
+.support-form-start-over-confirm .btn-primary:focus {
+  border: 0;
+  background: rgba(0, 136, 204, .1);
+  color: #0088cc;
+  box-shadow: none;
 }
 
 .support-form-start-over-confirm .btn-default {
-  border: 1px solid rgba(0, 0, 0, .14);
+  border: 0;
   background: transparent;
-  color: #0088cc;
+  color: #707070;
 }
 
 .support-form-start-over-confirm .btn-default:hover,
-.support-form-start-over-confirm .btn-default:focus {
-  border-color: rgba(0, 136, 204, .4);
-  background: rgba(0, 136, 204, .08);
+.support-form-start-over-confirm .btn-default:focus,
+.support-form-start-over-confirm .btn-primary:hover,
+.support-form-start-over-confirm .btn-primary:focus {
+  background: rgba(0, 136, 204, .16);
   color: #0088cc;
 }
 
+.support-form-start-over.is-confirming .support-form-start-over-toggle {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .14s ease, visibility 0s linear .14s;
+}
+
+.support-form-start-over.is-confirming .support-form-start-over-confirm {
+  clip-path: inset(0 0 0 0 round 8px);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: clip-path .24s cubic-bezier(.22, 1, .36, 1), opacity .12s ease, visibility 0s;
+}
+
 html[data-theme="dark"] .support-form-start-over-toggle {
-  color: #aaa;
+  border-color: var(--d-border);
+  background: var(--d-surface);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .2);
+  color: var(--d-text-muted);
 }
 
 html[data-theme="dark"] .support-form-start-over-toggle:hover,
 html[data-theme="dark"] .support-form-start-over-toggle:focus {
-  background: rgba(80, 180, 255, .12);
-  color: #80c8ff;
-  box-shadow: 0 0 0 2px rgba(80, 180, 255, .08);
+  background: var(--d-accent-soft);
+  color: var(--d-accent-bright);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .2);
 }
 
+html[data-theme="dark"] .support-form-start-over-confirm {
+  border-color: var(--d-border);
+  background: var(--d-surface);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .2);
+}
+
+html[data-theme="dark"] .support-form-start-over-confirm button.btn,
 html[data-theme="dark"] .support-form-start-over-confirm .btn-default {
-  border-color: #555;
+  border: 0;
   background: transparent;
-  color: #80c8ff;
+  color: var(--d-text-muted);
+}
+
+html[data-theme="dark"] .support-form-start-over-confirm .btn-primary,
+html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:hover,
+html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:focus {
+  border: 0;
+  background: var(--d-accent-soft);
+  color: var(--d-accent-bright);
+  box-shadow: none;
 }
 
 html[data-theme="dark"] .support-form-start-over-confirm .btn-default:hover,
-html[data-theme="dark"] .support-form-start-over-confirm .btn-default:focus {
-  border-color: #777;
-  background: rgba(80, 180, 255, .12);
-  color: #a3d8ff;
+html[data-theme="dark"] .support-form-start-over-confirm .btn-default:focus,
+html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:hover,
+html[data-theme="dark"] .support-form-start-over-confirm .btn-primary:focus {
+  background: color-mix(in srgb, var(--d-accent) 24%, transparent);
+  color: var(--d-accent-bright);
+}
+
+@media (max-width: 600px) {
+  .support-form-start-over {
+    top: 56px;
+    right: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .support-form-start-over-toggle,
+  .support-form-start-over-confirm,
+  .support-form-start-over.is-confirming .support-form-start-over-toggle,
+  .support-form-start-over.is-confirming .support-form-start-over-confirm {
+    transition: none;
+  }
 }
 
 .support-form-dialog .bt-comment {
