@@ -957,30 +957,29 @@ var NewAd = {
     e.preventDefault();
     var $form = $(this).parents('form');
     var response = $form.data('cpmRecommendationResponse');
-    if (!response || !response.currency_factor || !response.recommended) {
+    if (!response || !response.recommended) {
       return false;
     }
     if ($form.data('cpmRecommendationResponseSignature') !== $form.data('cpmRecommendationSignature')) {
       return false;
     }
     var $cpmField = $form.field('cpm');
-    $cpmField.value(Ads.wrapAmount(response.recommended / response.currency_factor, true, true)).trigger('change');
+    $cpmField.value(Ads.wrapAmount(response.recommended, true, true)).trigger('change');
     NewAd.saveDraftAuto(true);
     return false;
   },
   updateCpmRecommendation: function($form, response) {
     $form.data('cpmRecommendationResponse', response);
     var $hint = $form.find('.js-cpm-recommendation');
-    if (!response || !response.currency_factor || !response.low || !response.recommended || !response.high) {
+    if (!response || !response.low || !response.recommended || !response.high) {
       $hint.empty().removeAttr('title');
       return;
     }
-    var currency_factor = response.currency_factor;
     var range_text;
     if (response.low === response.high) {
-      range_text = Ads.wrapAmount(response.recommended / currency_factor);
+      range_text = Ads.wrapAmount(response.recommended);
     } else {
-      range_text = Ads.wrapAmount(response.low / currency_factor) + ' – ' + Ads.wrapAmount(response.high / currency_factor);
+      range_text = Ads.wrapAmount(response.low) + ' – ' + Ads.wrapAmount(response.high);
     }
     var html = l('WEB_AD_CPM_RECOMMENDED') + ': <strong>' + range_text + '</strong>' +
       ' · <a href="#" class="js-cpm-use-recommended">' + l('WEB_AD_CPM_USE_RECOMMENDED') + '</a>';
@@ -1444,9 +1443,7 @@ var NewAd = {
     }
     if (!Aj.state.adId) {
       NewAd.updateAdTargetOverview();
-      if (['users', 'bots', 'search'].indexOf(Aj.state.$form.field('target_type').value()) !== -1) {
-        NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
-      }
+      NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
     }
   },
   eDeselectAll: function(e) {
