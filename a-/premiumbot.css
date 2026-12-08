@@ -1,10 +1,3 @@
-/* Premium Bot Mini App: local additions on top of the design-system stylesheets
-   (premiumbot-tokens/base/components/fx/screens-*.css). No framework, no preprocessor. */
-
-/* The site chrome's base styles colour and underline links in every state, and ring them on any focus. Cells and
-   segments that are links keep the kit's ink there: a row's text colour, an action's accent, a destructive row's red.
-   Only a pointer's focus loses its ring: a keyboard's keeps the kit's, which a segment draws on its thumb
-   (components.css). */
 a.cell:is(:link, :visited, :hover, :active, :focus) {
   color: var(--text);
   text-decoration: none;
@@ -29,21 +22,17 @@ button.cell {
   text-align: start;
 }
 
-/* The server prints these parts of a row even when they are empty, and an empty one still takes the gap beside it:
-   4 px off the centre of a plan's name, 12 px at a row's end. */
 .cell-subtitle:empty,
 .cell-trail:empty {
   display: none;
 }
 
-/* The plan's billing period under its price. */
 .plan-period {
   color: var(--hint);
   font-size: var(--fs-small);
   line-height: var(--lh-small);
 }
 
-/* The hero mark's box, as large as its stage's mark (fx.css --fx-mark): 120 px, or 88 on a compact stage. */
 .pm-mark {
   position: relative;
   display: block;
@@ -52,8 +41,6 @@ button.cell {
   margin: 0 auto var(--space-16);
 }
 
-/* The flat glyph is the mark's fallback, Telegram's Premium glyph or the Star. It shows only under .is-flat, which
-   premiumbot-3d.js sets where the 3D mark cannot draw or is slow to, so a normal load never flashes it. */
 .pm-mark-glyph {
   position: absolute;
   inset: 6%;
@@ -69,8 +56,6 @@ button.cell {
   mask-image: url(../img/premiumbot/ui-star.svg);
 }
 
-/* The golden star's soft halo: the 3D star's own silhouette added as light, so in dark only and only behind that
-   star, not the flat glyph, whose star is another shape. premiumbot-3d.js sets its box and turns it with the star. */
 .pm-mark-bloom {
   position: absolute;
   display: none;
@@ -79,8 +64,6 @@ button.cell {
   pointer-events: none;
 }
 
-/* It stands from the page's first paint, before the script has placed it: centred on the mark at the script's own
-   size. The app paints one night palette, so no theme class is asked for. */
 .pm-mark:not(.is-flat) .pm-mark-bloom {
   display: block;
   top: 50%;
@@ -90,17 +73,14 @@ button.cell {
   transform: translate(-50%, -50%);
 }
 
-/* The WebGL mark's canvas, which premiumbot-3d.js sizes and centres on the mark. Where the mark falls back the script
-   hides it, and the glyph shows in its place. */
+.hero:has(.pm-mark-bloom) {
+  overflow-x: clip;
+}
+
 .pm-mark-gl {
   position: absolute;
 }
 
-/* The mark's picture, as the 3D mark stands at rest, in the canvas's box, half as large again as the slot. It is
-   there from the page's first paint, before any script has run, and gives way to the mark in the frame that first
-   draws it (premiumbot-3d.js sets .is-3d), which stands just so. So the slot is never empty: not on a launch, where
-   the page's first frame goes on from the client's loading screen, and not on a page the browser loads as a new
-   document. */
 .pm-mark[data-icon3d]::after {
   content: '';
   position: absolute;
@@ -117,23 +97,15 @@ button.cell {
   content: none;
 }
 
-/* A mark kept from the page before is on this page from its first frame: its slot plays no entrance, and the script
-   moves it from where it stood (premiumbot-3d.js glide). */
 .pm-mark.is-kept {
   animation: none !important;
 }
 
-/* A sticker that takes a star's place comes from its edge as the star turns to its own (premiumbot.js heroTurn), in
-   place of the screen's entrance. */
 .hero-media.is-kept,
 .hero-media.is-kept .lottie > canvas {
   animation: none !important;
 }
 
-/* A button that takes a payment leads with the screen's own star, still, in the label's ink: Premium's star, or
-   the Star where Stars are what is given away. It is the first thing in the label's line, so it rolls with the
-   label when the label changes, and the label gives it room where the line is full (premiumbot.js ctaFit). A button
-   that only leads on, to choosing a recipient or back, has none. */
 .cta-button.js-invoice .cta-line::before {
   content: '';
   flex: none;
@@ -150,14 +122,6 @@ button.cell {
   mask-image: url(../img/premiumbot/ui-star.svg);
 }
 
-/* No view transition around a page change. The site's loader wraps one around every page change where its flag is
-   set (main-aj.js loadPage, Aj.viewTransition). When such a transition ends, a quarter of a second into the page,
-   every animation still running starts over on screen: the star goes back to where its way began and travels it
-   twice, a title that was coming in is gone for a frame, the bar's entrance plays again. That was measured frame by
-   frame on screen recordings of three page changes. The page needs no cross-fade of its own: what both pages show
-   alike stays, the star is one canvas, the rest comes in by itself. The script takes the loader's flag down
-   (premiumbot.js loaderPlain), and a transition that starts all the same has nothing to animate, so it is over
-   with its first frame, when nothing has moved yet. */
 ::view-transition-group(root),
 ::view-transition-image-pair(root),
 ::view-transition-old(root),
@@ -173,7 +137,6 @@ button.cell {
   display: block;
 }
 
-/* Twinkling sparkles around the flat glyph, shown with it alone: the 3D mark has the stage's own particles. */
 .pm-twinkle {
   position: absolute;
   display: none;
@@ -206,9 +169,6 @@ button.cell {
   }
 }
 
-/* Toasts: created by premiumbot.js inside .toast-region (base styles live in premiumbot-components.css). */
-
-/* Peer picker status line under the picker cell. */
 .pm-picker-status {
   display: block;
   margin-top: var(--space-8);
@@ -221,8 +181,6 @@ button.cell {
   display: none;
 }
 
-/* On the gift pages the footer under the choose row holds the status alone: it keeps no room while the status is
-   empty, and the status text starts where a footer's text does. */
 .commerce--gift .section-footer:has(> .pm-picker-status:empty) {
   display: none;
 }
@@ -231,20 +189,15 @@ button.cell {
   margin-top: 0;
 }
 
-/* Choose Channel and Choose Group, one under the other, the tiles' 16 px apart: side by side a label of two words
-   wraps in a phone's column. Each is a tile of its section (components.css .section--tiles). */
 .pm-choice-cells {
   display: grid;
   gap: var(--space-16);
 }
 
-/* Hidden giveaway option records; the client resolves selections against them. */
 .js-gw-matrix {
   display: none;
 }
 
-/* A purchase page shorter than the screen still docks its pay bar at the bottom: the block is a column as tall as
-   the viewport under the screen's 16 px top padding, and the bar takes the far end. */
 .subscription--paywall,
 .subscription--upgrade {
   display: flex;
@@ -257,10 +210,6 @@ button.cell {
   margin-top: auto;
 }
 
-/* A subscription screen with no hero opens on its title, in the hero title's type and blues, on the gutter's line:
-   16 under the header, the screen's own padding, and 20 over the first tile, the tiles' own step, so a pill on that
-   tile's top edge clears the title's line by 10, as it clears a tile above it. The room under the title is a margin:
-   the blues run over the line alone, as in a hero. */
 .subscription > .screen-title {
   margin: 0 var(--gutter) calc(var(--space-16) + var(--space-4));
   padding: 0;
@@ -279,29 +228,14 @@ button.cell {
   }
 }
 
-/* Apple's Title 1 is 28/34, which leaves all that follows 2 px off the grid: here it takes a 36 px line. */
 .platform-ios .subscription :is(.screen-title, .hero-title) {
   line-height: calc(36.005 / 28);
 }
 
-/* The upgrade screen's hero in the paywall's rhythm: the star 16 under the header, 16 to the title, 8 to the words,
-   then 20 to the offer. The screen pads the first 16 and the mark brings the second, so the hero has no head; the
-   sheet under the hero pads 8 of the 20, so its foot is 12. A plan with nothing to upgrade to opens on the same
-   hero: the star, the plan's name, and its price and term as the hero's words, a line each, with the links out to
-   the bot under them. */
 :is(.subscription--upgrade, .subscription--plan) .hero {
   padding-block: 0 var(--space-12);
 }
 
-/* The state screens: an error, a pending payment and the paid results are one stage, a group in the paywall hero's
-   rhythm on the 4 px grid: the object's 160 px box, 20 to the title, 8 to the words, 24 to a tile. The block is a
-   column as tall as the viewport under the screen's 16 px top padding, and a docked bar takes its far end: an error's
-   actions, or the bar premiumbot.js ends a result with where the client has no native button. What the bar leaves is
-   the free height, counted from the screen's top, as the stage lies over the screen's padding (fx.css). The stage
-   takes nine tenths of it and a spacer the last tenth, and the group stands in the stage's middle with 16 px kept at
-   either end, so its middle is at 45% of the free height, the optical centre. A group too tall for that starts 16
-   under the top: the stage grows to hold it and the page scrolls. The column's height is the viewport's own, not
-   rounded to the grid, so the bar meets the screen's end as the pay bar does. */
 .result-screen {
   display: flex;
   flex-direction: column;
@@ -317,22 +251,12 @@ button.cell {
   flex: 1 0 0px;
 }
 
-/* The group stands a set way under the screen's top, 104 px, a little above the middle of a phone's screen, and not on
-   the middle of the viewport: the client's Done button comes up a moment after the page and takes its height from
-   the viewport, and a group centred in the viewport jumps up by half of that as it does. The result of a Premium
-   purchase sets its own place for the group, lower (the hero below). */
 .result-screen .fx-stage__content {
   justify-content: flex-start;
   padding-top: var(--result-top, 104px);
   padding-bottom: var(--space-16);
 }
 
-/* The hero of a Premium purchase's result: the star and the title stand in the screen's middle with every feature's
-   tile going round them (.orbit below). The middle is counted from the screen's width, which does not change when
-   the client's Done button comes up: the star starts 212 px under the top on a phone 393 wide, where the group's
-   middle is at about 45% of what the button leaves and all three rings stand whole over it and under it. The
-   screen is the box the tiles' layer is placed in, and the star is the purchase screen's size. A gift's result
-   and a giveaway's keep the state screens' own layout. */
 .result-screen:has(.section--unlocked) {
   position: relative;
   --result-top: clamp(140px, 54vw, 230px);
@@ -355,7 +279,6 @@ button.cell {
   margin-bottom: 20px;
 }
 
-/* Apple's Title 1 is 28/34, which leaves all that follows 2 px off the grid: here it takes a 36 px line. */
 .platform-ios .result-screen .hero-title {
   line-height: calc(36.005 / 28);
 }
@@ -368,11 +291,6 @@ button.cell {
   margin-top: var(--space-24);
 }
 
-/* An error's actions stand in the pay bar, 12 apart: the pay button's capsule, and under it a second one of the same
-   build in a tile's glass under a tile's hairline, which takes a tile's pressed surface in place. Both are links,
-   which the site's base styles would colour and underline: the first keeps the pay button's ink, the glass one a
-   tile's white. The bar comes after the column's spacer, and drops the pay bar's hairline: nothing runs under it
-   here, and a line would cut the screen's end off as a slab. */
 .result-screen > .cta-bar {
   order: 1;
   gap: var(--space-12);
@@ -397,22 +315,10 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   background-color: var(--island-press);
 }
 
-/* A Lottie box shows nothing until its file has drawn. The fallback glyph is for a box whose animation cannot play,
-   which holds no canvas (premiumbot-lottie.js), so a load that works never flashes the glyph. */
 .result-screen .lottie:has(> canvas):not(.is-ready) > .lottie-fallback {
   visibility: hidden;
 }
 
-/* The error's animation is a flat white sign, so it stands on a cut stone of its own, the screen's one glossy object:
-   144 px in the object's 160 px box, red, lit from its upper left. Its outline is a gem's cut, an octagon with eased
-   corners, not a tile's: eight facets run round its edge, each one flat tone and each ending on two corners, from
-   the hot one at the light round to the deep ones away from it, top first and clockwise. In the middle lies the
-   octagonal table, with light along its upper edge and a soft light inside, and on its lit edge the one hard glint,
-   a four-point star in a bloom that the stone and the table each paint their part of; it twinkles now and then
-   (fx.css). The stone paints nothing outside its edge, where the sign's sparks end too, but it lifts the page behind
-   it in its own red, as the Premium star's halo does in blue: an ellipse spent a little past the object's box,
-   with no grain in it, which shows as dots wherever the page is resampled. The sign takes three fifths of the table and is cut into it, dark
-   along its upper edges and lit along its lower; the fallback glyph is white as well, at the sign's size. */
 .result-screen .hero-media > .lottie--error {
   --fallback-bg: #fff;
   width: 144px;
@@ -472,8 +378,6 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   inset: var(--space-40);
 }
 
-/* Hero artwork: the server-rendered Lottie marks. Telegram's colour art plays as it is, with no disc behind it
-   (design §11.7), as large as the stage's mark (fx.css --fx-mark); the server sets no size on the element. */
 .hero-media > .lottie,
 .hero.fx-field > .lottie {
   width: var(--fx-mark, 120px);
@@ -488,16 +392,10 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   height: 100%;
 }
 
-/* The lone winners row states facts the user must read: its value takes the readable grey, not the hint. */
 .pm-gw-fixed .cell-value {
   color: var(--secondary-text);
 }
 
-/* The paywall's hero on the 4 px grid: the star 16 under the header and 16 to the title, as in every hero, so the
-   star stands in one place on every screen and does not move when one screen follows another; 8 to the subtitle,
-   then 36 to the first plan, of which the pill that stands 14 px above that plan's top edge leaves 22 clear. The
-   screen pads the 16, so the hero has no head of its own; of the 36 the sheet under the hero pads 8 and the plans
-   keep 16 for the pill (components.css), so the hero's foot is 12. */
 .home--paywall {
   --hero-head: 0px;
   --hero-mark-gap: 16px;
@@ -513,14 +411,10 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   padding-bottom: var(--hero-foot);
 }
 
-/* Apple's Title 1 is 28/34, which leaves all that follows 2 px off the grid: here it takes a 36 px line. */
 .platform-ios .home--paywall .hero-title {
   line-height: calc(36.005 / 28);
 }
 
-/* A subscriber's home, active or in the grace period, wears the paywall's hero: the star in its 120 px box 16 under
-   the header, 16 to the title on its 36 px line, 8 to the words and 20 to the first tile, of which the sheet pads 8.
-   Under it the page is one stack of tiles 16 apart: the subscription, the other purchases, the features. */
 .home--subscriber .hero {
   padding-top: 0;
   padding-bottom: var(--space-12);
@@ -534,10 +428,6 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   margin-bottom: var(--space-16);
 }
 
-/* The subscription is a tile with an icon, a name and a value: Premium's own icon tile, and the plan in the blue of
-   a choice and in a value's weight. In the grace period the icon is the error mark, red, its sign's ring 20 px
-   across as on a banner (ui-warning's spans 21.9 of its 28 units), and the plan keeps the caption's grey: one hue a
-   tile. */
 .home--subscriber:not(.home--grace) .section--tiles .cell-value {
   color: var(--accent);
   font-weight: var(--fw-title);
@@ -548,15 +438,10 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   mask-size: calc(20px * 28 / 21.9);
 }
 
-/* The tile under the error mark is the error's red, whatever colour the page gives the tile: the page prints
-   Premium's own there, and a warning in Premium's colours reads as one more feature. */
 .home--grace .section--tiles .icon-tile:has(> .icon[data-icon='ui-warning']) {
   background: var(--destructive) padding-box;
 }
 
-/* A subscriber's home that has one thing to do ends in a docked bar: in the grace period the button that keeps
-   Premium, on a monthly plan the button to the upgrade. A page shorter than the screen still ends on it: the block
-   is a column as tall as the viewport under the screen's 16 px top padding, and the bar takes its far end. */
 .home--subscriber:has(> .cta-bar) {
   display: flex;
   flex-direction: column;
@@ -567,9 +452,6 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   margin-top: auto;
 }
 
-/* In the grace period the subscription's tile is lit in its mark's red: a red hairline in place of the tile's own,
-   a close light round it and a wide soft one beyond that, which reaches past the 16 px to the next tiles and lies
-   under them, and a trace of the same red inside the tile's edge. */
 .home--grace .section--tiles .cell {
   box-shadow:
     inset 0 0 0 1px rgb(235 85 69 / 0.7),
@@ -579,81 +461,16 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
     0 0 56px rgb(235 85 69 / 0.26);
 }
 
-/* The recovery's label is a long one. The capsule keeps 16 px at its sides here in place of 24, so the label stands
-   whole on a screen 375 wide, and on one 360 wide in Android's type; on a wider screen it never comes near them. */
 .home--grace .cta-button {
   padding-inline: var(--space-16);
 }
 
-/* A subscriber's other purchases are his home's main content: tiles two by two, 12 apart, each a button whole.
-   A tile holds its icon tile at 40 px in its own colour and, 8 under it, its name in the title weight, with 12
-   over and under them: 92 high on one line of name, and the tiles of a row are as tall as the taller of them. A value, the
-   Stars balance, stands at the tile's top end on the icon's middle line, in the icon's gold; one too long to stand
-   beside the icon takes a line of its own under it. No chevron: the tile is the button. */
-.section--purchases .section-body {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-12);
-}
-
-.section--purchases .cell {
-  flex-wrap: wrap;
-  align-content: flex-start;
-  row-gap: var(--space-8);
-}
-
-/* The kit's rule for a one-line row with an icon sets 4 px over and under it by a selector heavier than a section's
-   own, so this one repeats that selector. */
-.section--purchases .cell:has(> .cell-lead > .icon-tile):not(:has(> .cell-main > .cell-subtitle:not(:empty))) {
-  padding-block: var(--space-12);
-}
-
-.section--purchases .cell + .cell::before {
-  display: none;
-}
-
-.section--purchases .icon-tile {
-  --tile-box: 40px;
-  --tile: 40px;
-  --tile-radius: 10px;
-}
-
-.section--purchases .cell-main {
-  flex: none;
-  order: 1;
-  width: 100%;
-}
-
-.section--purchases .cell-title {
-  font-weight: var(--fw-title);
-}
-
-.section--purchases .cell-trail {
-  max-width: none;
-  margin-inline-start: auto;
-}
-
-.section--purchases .cell-chevron {
-  display: none;
-}
-
-/* What Premium includes, as one tile that is one link, in the plan tiles' module. Its first line is the name and the
-   disclosure chevron; its second, a drum that every feature's icon tile passes through in turn, so the tile shows
-   how much lies behind it before it is opened. The tile and the purchases under it are one block
-   of buttons, a tile's 12 px apart. */
 .section--perks {
-  /* The cloud over a tapped icon is placed in the section (premiumbot-fx.js cloudSay). */
+
   position: relative;
   margin-bottom: var(--space-12);
 }
 
-/* That block follows the plans at 12 in place of a section's 32, so the page is one stack of tiles. */
-.home--paywall .plans {
-  margin-bottom: var(--space-12);
-}
-
-/* 68 high: 8, the name's 20, 4, the row's 28, 8. The row's icons are 24 px, 2 px inside their line: 6 px under the
-   name's line and 10 px over the tile's foot. */
 .section--perks .cell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -665,8 +482,6 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   font-weight: var(--fw-title);
 }
 
-/* The chevron is the tile's one sign that it opens, so it takes the caption colour whole, where the kit's rows dim
-   it. Its 24 px box gives up 2 px over and under, which leaves the first line as high as the name's own. */
 .section--perks .cell-chevron {
   margin-block: -2px;
   color: var(--secondary-text);
@@ -674,28 +489,17 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   transition: rotate 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* A tap opens the tile where it stands and opens no page (premiumbot-fx.js perksSet): the tile grows, its second
-   line becomes a wall of three rows of 48 px tiles 12 apart, from one side of the tile to the other, and the
-   chevron points down. A tap on the first line closes it. The line and the wall are one box that only grows: both
-   run out through the tile's padding and start at one top edge, so the line's icons become the wall's top row
-   and come back to be the line (perksOpen, perksClose). The rows stand 12 px under that edge and 8 over the foot,
-   which a tile made larger needs. */
 .section--perks.is-open {
   --perk-tile: 48px;
   --perk-gap: 12px;
 }
 
-/* The line's icons keep the tile's padding and dim out inside it. The ends go from the line's dimming to the
-   wall's in the time and on the curve of the script's own moves (PERKS_MS, PERKS_EASE), and back from the moment a
-   closing starts. The two lengths are set and run on the section and the strip inherits them: in WebKit a
-   transition of a registered property holds back every other animated property of its element, and the strip's
-   height is one the script animates. */
 .section--perks {
   --perk-dim-from: var(--space-16);
   --perk-dim-to: 72px;
   transition:
-    --perk-dim-from 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    --perk-dim-to 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --perk-dim-from 420ms cubic-bezier(0.65, 0, 0.35, 1),
+    --perk-dim-to 420ms cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 .section--perks.is-open:not(.is-closing) {
@@ -703,7 +507,6 @@ a.cta-button.cta-button--glass:is(:link, :visited, :hover, :active, :focus) {
   --perk-dim-to: 24px;
 }
 
-/* With motion reduced the tile opens and closes at once, and so do its ends. */
 html.fx-reduce .section--perks {
   transition: none;
 }
@@ -727,13 +530,6 @@ html.fx-reduce .section--perks {
   rotate: -90deg;
 }
 
-/* What Premium includes, as a row of every feature's icon tile in its own colour that runs through the tile's
-   second line in single file, on one level line, without end: 27 tiles 36 px apart make a loop of 972 px that goes
-   round at 18 px a second, and a tile's place in the row (--i) sets where on the loop it starts. The row never
-   stops and never steps, and it dims out at both ends of the line, so a tile comes and goes unseen. With motion
-   reduced the row stands still from the first feature on. */
-/* Where a row's ends are dimmed out and where they are whole, as lengths the sheets can run from the line's pair
-   to the wall's. A browser without @property changes them at once. */
 @property --perk-dim-from {
   syntax: '<length>';
   inherits: true;
@@ -757,7 +553,6 @@ html.fx-reduce .section--perks {
     #000 calc(100% - var(--perk-dim-to, 56px)), #0000 calc(100% - var(--perk-dim-from, 0px)));
 }
 
-/* The kit's icon tile at 24 px, its face the whole box, with a quarter-height radius. */
 .perk-strip > .icon-tile {
   --tile-box: 24px;
   --tile: 24px;
@@ -768,8 +563,6 @@ html.fx-reduce .section--perks {
   transform: translateX(calc(var(--i, 0) * 36px));
 }
 
-/* --perk-shift takes the whole row on along its loop. The script sets it where a closing wall hands its top row
-   back to the line (premiumbot-fx.js perksClose). */
 html:not(.fx-reduce) .perk-strip > .icon-tile {
   animation: perk-run 54s linear infinite;
   animation-delay: calc(var(--i, 0) * 2s - 52s - var(--perk-shift, 0s));
@@ -791,13 +584,10 @@ html:not(.fx-reduce) .perk-strip > .icon-tile {
   }
 }
 
-/* At this size the kit's 14% sheen does not show the face lighter at its top: twice as much does. */
 .perk-strip > .icon-tile::before {
   background: linear-gradient(rgb(255 255 255 / 0.28), rgb(255 255 255 / 0));
 }
 
-/* A wall that opens out of the line shows the line's sheen at half, which is the kit's 14%, so the script takes
-   one to the other with the tile's size and nothing changes at either end (perksMoves). */
 .section--perks .perk-row > .icon-tile::before {
   background: linear-gradient(rgb(255 255 255 / 0.28), rgb(255 255 255 / 0));
   opacity: 0.5;
@@ -911,11 +701,6 @@ html:not(.fx-reduce) .perk-strip > .icon-tile {
   --i: 26;
 }
 
-/* A tap on one of those tiles names its feature in a small cloud over it (premiumbot-fx.js cloudSay): the name in the
-   strong weight and its line of text a caption under it, both on the cloud's middle, each broken into lines of
-   like length where the renderer can. The cloud is no wider than 280 px, and the script draws it in to the width
-   its words need (cloudSay). It stands on the page's colour under a tile's glass, so the tiles do not show through, with a
-   tip that points at the tile. It takes no pointer: the next tap anywhere puts it away. */
 .perk-bubble {
   position: absolute;
   z-index: 2;
@@ -937,7 +722,6 @@ html:not(.fx-reduce) .perk-strip > .icon-tile {
   opacity: 1;
 }
 
-/* The tip starts 1 px inside the cloud, over the line round it, so the two read as one shape. */
 .perk-bubble::after {
   content: '';
   position: absolute;
@@ -972,23 +756,16 @@ html:not(.fx-reduce) .perk-strip > .icon-tile {
   text-wrap: balance;
 }
 
-/* A result shows no section of features. On the result of a Premium purchase it only holds the tiles until the
-   script takes them into the layer that covers the screen (premiumbot-fx.js orbitMount). On a gift's result the
-   tile "What's Included" is not shown either: the gift is sent, and what it holds is the recipient's to open. */
 .result-screen .section--perks {
   display: none;
 }
 
-/* The tiles' layer: the script lays it over the whole screen and moves each tile by a transform, on three rings
-   round the star and the words. A tile's size is its ring's (--orbit-size). The layer itself takes no pointer, so
-   the link under the title is reached through it; a tile does, and a finger on one turns the rings sideways while
-   the page still moves up and down. The cloud a tapped tile raises stands in the layer too. */
 .orbit {
   position: absolute;
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-  /* A tile leaving at the top or coming to a docked bar dissolves: the script names the bar's top (--orbit-end). */
+
   -webkit-mask-image: linear-gradient(transparent, #000 24px, #000 calc(var(--orbit-end, 100%) - 28px), transparent var(--orbit-end, 100%));
   mask-image: linear-gradient(transparent, #000 24px, #000 calc(var(--orbit-end, 100%) - 28px), transparent var(--orbit-end, 100%));
 }
@@ -1002,16 +779,12 @@ html:not(.fx-reduce) .perk-strip > .icon-tile {
   left: 0;
   cursor: pointer;
   pointer-events: auto;
-  touch-action: pan-y;
+  touch-action: none;
   will-change: transform;
-  /* A tile stands over the ground by its size: the nearer and larger, the longer and softer its shadow, which
-     falls on the tiles of the ring behind it where they pass. */
+
   box-shadow: 0 calc(var(--orbit-size, 52px) / 6) calc(var(--orbit-size, 52px) / 2.8) rgb(0 0 0 / 0.4);
 }
 
-/* A farther tile is told by its face, which goes part of the way to the page's colour (--orbit-lit, the script's),
-   and by its sign keeping most of its white (--orbit-ink): the sign reads on a far tile as well as on a near one.
-   An engine that cannot mix colours shows every tile in its own colour. */
 @supports (background: color-mix(in srgb, red 50%, blue)) {
   .orbit > .icon-tile {
     background: color-mix(in srgb, var(--tile-color, var(--accent-fill)) calc(var(--orbit-lit, 1) * 100%), var(--page)) padding-box;
@@ -1022,8 +795,6 @@ html:not(.fx-reduce) .perk-strip > .icon-tile {
   opacity: var(--orbit-ink, 1);
 }
 
-/* A tile brought forward for its cloud takes its own colour, and gives it up as it goes back, in the time its
-   size takes. The cloud lies over every tile, the one brought forward too. */
 .orbit > .icon-tile {
   transition: background-color 180ms ease-out;
 }
@@ -1036,9 +807,6 @@ html:not(.fx-reduce) .perk-strip > .icon-tile {
   z-index: 1000;
 }
 
-/* The rows' window is the open tile's whole width, out through its own padding, with 12 px over the rows and 8
-   under them, which a tile made larger needs. A finger moves the rows sideways and still scrolls the page up and
-   down. */
 .section--perks.is-open .perk-strip {
   display: grid;
   grid-template-columns: repeat(9, var(--perk-tile));
@@ -1057,7 +825,7 @@ html:not(.fx-reduce) .perk-strip > .icon-tile {
   --tile-box: var(--perk-tile);
   --tile: var(--perk-tile);
   --tile-radius: calc(var(--perk-tile) / 4);
-  /* In the row's flow, and still the box its glyph is placed in. */
+
   position: relative;
   top: auto;
   left: auto;
@@ -1072,14 +840,10 @@ html:not(.fx-reduce) .section--perks.is-open .perk-strip .icon-tile {
   animation: none;
 }
 
-/* With the script each row is a strip of its own, which the script moves; a tile is a layer of its own, so one made
-   larger costs nothing but its own redraw. */
 .section--perks.is-open .perk-strip.is-live {
   display: block;
 }
 
-/* A row lies over the rows under it (the script sets z-index), so what comes out of the line comes from behind
-   it. */
 .section--perks.is-open .perk-row {
   position: relative;
   display: flex;
@@ -1097,59 +861,61 @@ html:not(.fx-reduce) .section--perks.is-open .perk-strip .icon-tile {
   will-change: transform;
 }
 
-/* The paywall's other purchases, each its own tile and so plainly a button at rest: two by two, 56 high, 12
-   apart, the icon on the tiles' left line, the label after it, and no chevron. On this screen they are the
-   second thing to do, so they stay small; 56 holds a label of two lines, so both rows are one height. */
-.section--actions {
+:is(.section--actions, .section--purchases) {
   --action-min: 56px;
 }
 
-.section--actions .section-body {
+:is(.section--actions, .section--purchases) .section-body {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-12);
 }
 
-/* The icon stands out of the flow at the tile's start and the text keeps clear of it (--sep-inset is where a row's
-   text starts), which leaves the label as the row's only item. */
-.section--actions .cell {
+:is(.section--actions, .section--purchases).is-rows .section-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:is(.section--actions, .section--purchases):not(.is-rows) .cell-main > .cell-title {
+  overflow-wrap: normal;
+  word-break: keep-all;
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+
+:is(.section--actions, .section--purchases) .cell {
   min-height: var(--action-min);
   padding-inline-start: var(--sep-inset);
 }
 
-/* Two lines of text keep 8 px over and under, and a third makes the tile taller. The kit's rule for a one-line row
-   with an icon sets 4 px there by a selector heavier than a section's own, so this one repeats that selector. */
-.section--actions .cell:has(> .cell-lead > .icon-tile):not(:has(> .cell-main > .cell-subtitle:not(:empty))) {
+:is(.section--actions, .section--purchases) .cell:has(> .cell-lead > .icon-tile):not(:has(> .cell-main > .cell-subtitle:not(:empty))) {
   padding-block: var(--space-8);
 }
 
-.section--actions .cell + .cell::before {
+:is(.section--actions, .section--purchases) .cell + .cell::before {
   display: none;
 }
 
-.section--actions .cell-lead {
+:is(.section--actions, .section--purchases) .cell-lead {
   position: absolute;
   inset-block: 0;
   inset-inline-start: var(--space-16);
 }
 
-.section--actions .cell-main {
+:is(.section--actions, .section--purchases) .cell-main {
   flex: 0 1 auto;
 }
 
-.section--actions .cell-title {
+:is(.section--actions, .section--purchases) .cell-title {
   font-size: var(--fs-sub);
   font-weight: var(--fw-strong);
   line-height: var(--lh-sub);
 }
 
-/* No chevron: the tile is the button. The Stars balance is not this small tile's business: it stays for screen
-   readers and shows on the Stars screen. */
-.section--actions .cell-chevron {
+:is(.section--actions, .section--purchases) .cell-chevron {
   display: none;
 }
 
-.section--actions .cell-trail {
+:is(.section--actions, .section--purchases) .cell-trail {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1157,7 +923,6 @@ html:not(.fx-reduce) .section--perks.is-open .perk-strip .icon-tile {
   clip-path: inset(50%);
 }
 
-/* The giveaway's two prizes as one page: the switch's runtime state hides the other prize. */
 [data-prize-both="premium"] .gw-prize[data-prize="stars"],
 [data-prize-both="premium"] .gw-prize-part--stars,
 [data-prize-both="stars"] .gw-prize[data-prize="premium"],
@@ -1165,10 +930,27 @@ html:not(.fx-reduce) .section--perks.is-open .perk-strip .icon-tile {
   display: none;
 }
 
-/* A row that is its own island is a tile, and its icon is seen against the tile's corner: 16 px in from the start
-   and 11 or 12 down read as a slip. The start inset takes the top one: 12 where the tile pads 12, and 10 in a row
-   of one line, 52 px tall, where the 32 px box is centred. A row inside a shared island keeps the list's 16, and
-   so does a tile that starts with text or a radio. */
+[data-prize-both] .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: start;
+}
+
+[data-prize-both] .hero > * {
+  grid-column: 1;
+}
+
+[data-prize-both] .hero > .hero-title ~ .gw-prize-part {
+  display: block;
+  grid-row: 3;
+}
+
+[data-prize-both="premium"] .hero > .hero-title ~ .gw-prize-part--stars,
+[data-prize-both="stars"] .hero > .hero-title ~ .gw-prize-part--premium {
+  visibility: hidden;
+}
+
 .cell.island:is(.has-tile, .has-avatar),
 .pack-tile.island {
   padding-inline-start: var(--space-12);
@@ -1179,21 +961,14 @@ html:not(.fx-reduce) .section--perks.is-open .perk-strip .icon-tile {
   padding-inline-start: calc((52px - var(--tile-box)) / 2);
 }
 
-/* The paywall's small tiles hold the icon out of the flow, 12 in as it is 12 down, and the label after it. */
-.section--actions .cell.island.has-tile {
+:is(.section--actions, .section--purchases) .cell.island.has-tile {
   padding-inline-start: var(--sep-inset);
 }
 
-.section--actions .cell.island.has-tile > .cell-lead {
+:is(.section--actions, .section--purchases) .cell.island.has-tile > .cell-lead {
   inset-inline-start: var(--space-12);
 }
 
-/* Back, as a screen's own button, only where a screen is a dead end: it shows what there is to see and offers
-   nothing to do, as a plan with nothing to upgrade to. Such a screen ends in a docked bar with one button of the
-   pay button's build that leads where the client's own Back button leads, as a result ends in Done, which leads
-   home. Every other screen has its own next step and keeps the client's Back alone. The block is a column as tall
-   as the viewport under the screen's 16 px top padding, so the bar takes the screen's foot; nothing runs under the
-   bar, so it has no hairline. */
 .subscription--plan:has(> .cta-bar) {
   display: flex;
   flex-direction: column;
@@ -1205,32 +980,151 @@ html:not(.fx-reduce) .section--perks.is-open .perk-strip .icon-tile {
   box-shadow: none;
 }
 
-/* A docked bar that follows a docked bar is one bar to the eye (premiumbot.js init): it stands from the page's first
-   frame, button and all. An entrance of its own would blink it, the more so under the cross-fade the site's loader
-   changes pages in. Only its words change. */
 .cta-bar.is-kept,
 .cta-bar.is-kept .cta-button {
   animation: none !important;
 }
 
-/* A link named a place in the app and the home page came first (premiumbot.js linkGo): until the place is there the
-   home page shows its mark alone, so its own things do not come up only to go. */
 html.pm-linking :is(.hero-title, .hero-subtitle, .fx-sheet, .cta-bar) {
   visibility: hidden;
 }
 
-/* The launch. Telegram's loading screen shows the app's icon in the middle of the screen on the page's colour, both
-   set in @BotFather: 78 pt on a phone, a shade lighter than the ground (Telegram iOS WebAppController, Android
-   BotWebViewContainer). When the page is ready the client fades that screen out and the page in, over a fifth of a
-   second or a little more. The page's first frame goes on from it. The mark stands where the icon stood and as
-   large, the star 70 px across where it is 118 in its slot, and holds there while the two screens cross; then it
-   rises to its slot and grows to its size, slowly at first and slowly at the end, and it is the live mark by the
-   time it lands. The title and the words come when it has passed their lines, and the sheet under them a moment
-   before that. The sheets do all of it from the first paint, so it waits for no script. It is the first page's
-   alone: the script marks every later page (premiumbot.js sets .pm-launched on the root) and every mark it keeps
-   from the page before (.is-kept), and those take their screens' own entrances. The middle is told as nearly as
-   the sheets can: half the viewport, less the 45 px by which a phone's loading icon stands over the web view's
-   middle, less the slot's 76 px from the top. A result's mark stands in the middle already and takes no part. */
+@property --pm-view-run {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --pm-fs-run {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --pm-full-run {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+html {
+  --pm-view-run: calc(var(--tg-viewport-height, 100vh) / 2);
+  --pm-fs-run: min(1px, var(--tg-content-safe-area-inset-top, 0px));
+  --pm-full-run: 100vh;
+  --pm-lift: 0px;
+  transition-property: --pm-top-run, --pm-fs-run, --pm-full-run;
+  transition-duration: 400ms;
+  transition-delay: -8ms;
+  transition-timing-function: cubic-bezier(0.38, 0.7, 0.125, 1);
+}
+
+html.platform-ios,
+html.platform-android {
+  --pm-lift: max(0px, 100vh - var(--pm-full-run));
+}
+
+html .cta-bar {
+  bottom: var(--pm-lift);
+}
+
+html.platform-android {
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html {
+  --pm-icon-y: calc(50vh - 45px);
+  --pm-icon-size: 78px;
+  --pm-icon-scale: 0.6;
+}
+
+html.platform-ios {
+  --pm-icon-y: calc(var(--pm-view-run) - 28px - var(--tg-safe-area-inset-bottom, 34px) / 2 + var(--pm-fs-run) * (28 - var(--pm-ride, 0)));
+  transition-property: --pm-top-run, --pm-view-run, --pm-fs-run, --pm-full-run;
+}
+
+html.platform-android {
+  --pm-icon-y: calc(50vh - 4px + var(--pm-fs-run) * 44);
+  --pm-icon-size: 100px;
+  --pm-icon-scale: 0.77;
+}
+
+html[data-pm-launch='hold'] .screen {
+  display: none;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  background: var(--page);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+html:not([data-pm-start]) body::after {
+  opacity: 1;
+  visibility: visible;
+  animation: pm-cover-off 1ms 1.5s forwards;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.fx-reduce) body::after {
+    transition: opacity 320ms var(--fx-in-out, cubic-bezier(0.65, 0, 0.35, 1)), visibility 0s 320ms;
+  }
+}
+
+html[data-pm-launch] body::after {
+  transition: none;
+}
+@keyframes pm-cover-off {
+  to {
+    visibility: hidden;
+  }
+}
+
+html[data-pm-launch]::before,
+html[data-pm-launch]::after {
+  content: '';
+  position: fixed;
+  z-index: 2147483646;
+}
+
+html[data-pm-launch]::before {
+  inset: 0;
+  background: var(--pm-veil-ground);
+}
+
+html[data-pm-launch]::after {
+  --pm-veil-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cpath d='M178.7 162L233.4 54.4C239.8 41.9 255.1 36.9 267.6 43.3C272.6 45.8 276.5 49.6 279 54.7L330.7 158.3C335.1 166.8 343.3 172.7 352.9 173.6L461.1 186.6C475.9 188.2 486.4 201.4 484.6 216C483.9 222.2 481.2 227.6 476.8 232L391.1 315.1C387.7 318.6 385.9 323.3 386.6 328.1L400.7 440.5C402.8 456.7 391.4 471.2 375 473.3C368.8 474 362.7 472.8 357.2 469.9L266.7 421.1C260.1 417.7 252.1 417.7 245.5 420.9L151.9 468.3C138.6 475.1 122.5 469.9 115.6 456.9C113.1 451.9 112.2 446.4 113.1 440.9L120.6 389.4C124.3 364.1 140 342.3 163 330.6L267.2 278.2C269.9 276.9 271 273.4 269.7 270.7C268.5 268.6 266.3 267.3 263.7 267.7L136.4 285.7C117 288.5 97.2 283 81.9 270.7L39.5 236.5C27.4 226.9 25.6 209.2 35.4 197.3C40 191.6 46.6 188 53.6 187.1L162.6 173.4C169.4 172.5 175.6 168.1 178.7 162Z'/%3E%3C/svg%3E");
+  top: var(--pm-icon-y);
+  left: 50%;
+  width: var(--pm-icon-size);
+  height: var(--pm-icon-size);
+  background: var(--pm-veil-ink);
+  transform: translate(-50%, -50%);
+  -webkit-mask: var(--pm-veil-icon) center / contain no-repeat;
+  mask: var(--pm-veil-icon) center / contain no-repeat;
+}
+
+html[data-pm-launch='out']::before,
+html[data-pm-launch='out']::after {
+  pointer-events: none;
+  animation: pm-veil-out 480ms ease-in-out forwards;
+}
+
+html[data-pm-launch='out']::after {
+  animation-duration: 240ms;
+}
+
+@keyframes pm-veil-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:not(.fx-reduce):not(.pm-launched) :is(.home, .subscription, .commerce) .fx-stage .pm-mark[data-icon3d]:not(.is-kept) {
     animation: fx-mark-rise 960ms linear backwards;
@@ -1245,13 +1139,11 @@ html.pm-linking :is(.hero-title, .hero-subtitle, .fx-sheet, .cta-bar) {
   }
 
   html:not(.fx-reduce):not(.pm-launched) :is(.home, .subscription, .commerce):has(.fx-stage .pm-mark[data-icon3d]) > .fx-sheet {
-    animation: fx-in-fade 280ms ease-out 560ms backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) 560ms backwards;
   }
 
-  /* A bar docked outside the sheet comes with the sheet. Ahead of it, alone under the rising mark, it was the one
-     thing on the page that stood there before its turn. */
   html:not(.fx-reduce):not(.pm-launched) :is(.home, .subscription, .commerce):has(.fx-stage .pm-mark[data-icon3d]) > .cta-bar {
-    animation: fx-in-fade 240ms ease-out 560ms backwards;
+    animation: fx-in-fade 300ms var(--fx-in-out) 560ms backwards;
   }
 
   html:not(.fx-reduce):not(.pm-launched) :is(.home, .subscription, .commerce):has(.fx-stage .pm-mark[data-icon3d]) > .cta-bar .cta-button {
@@ -1262,7 +1154,7 @@ html.pm-linking :is(.hero-title, .hero-subtitle, .fx-sheet, .cta-bar) {
 @keyframes fx-mark-rise {
   0%,
   26% {
-    transform: translateY(calc(50vh - 121px)) scale(0.6);
+    transform: translateY(calc(var(--pm-icon-y) - var(--pm-top) - 76px)) scale(var(--pm-icon-scale));
     animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
   }
 }
