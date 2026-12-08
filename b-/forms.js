@@ -544,7 +544,13 @@ Forms.Dialog = {
       }
       $comments.appendTo($commentsWrap);
       Forms.Dialog.updateOptions($comments);
+      var previous_prompt_id = Forms.Dialog.promptMsgId;
       Forms.Dialog.syncPrompt($comments, result.replace);
+      if (Forms.options.promptBinding &&
+          previous_prompt_id &&
+          Forms.Dialog.promptMsgId !== previous_prompt_id) {
+        $commentsWrap.find('.bt-comment[data-comment-id="' + previous_prompt_id + '"]').attr('data-dialog-answered', '1');
+      }
       Forms.options.renderMessageExtensions($commentsWrap, result);
       var $appended_comments = $comments.filter('.bt-comment').add($comments.find('.bt-comment'));
       if ($appended_comments.length) {
@@ -555,26 +561,31 @@ Forms.Dialog = {
   eInitDialog: function(e) {
     e.preventDefault();
     var $button = $(this);
-    if ($button.data('refreshRequired')) {
+    var $dialog = $button.closest('.bt-dialog');
+    var $controls = $dialog.find('.bt-init-dialog-btn, .js-support-start-over-toggle, .js-support-start-over-cancel');
+    if ($dialog.data('restartRefreshRequired')) {
       Forms.Dialog.showTransportError(false);
       return false;
     }
     var init_hash = $button.attr(Forms.options.initHashAttr || 'data-init-hash');
-    if ($button.prop('disabled')) {
+    if ($dialog.data('restartSubmitting') || $button.prop('disabled')) {
       return false;
     }
-    $button.prop('disabled', true);
+    $dialog.data('restartSubmitting', true);
+    $controls.prop('disabled', true);
     Forms.apiRequest('initDialog', {
       init_hash: init_hash
     }, function(result) {
-      $button.prop('disabled', false);
       if (result.error) {
+        $dialog.data('restartSubmitting', false);
+        $controls.prop('disabled', false);
         return showAlert(result.error);
       }
       location.reload();
     }, function() {
-      $button.data('refreshRequired', true);
-      $button.prop('disabled', false);
+      $dialog.data('restartSubmitting', false);
+      $dialog.data('restartRefreshRequired', true);
+      $controls.prop('disabled', false);
       Forms.Dialog.showTransportError(false);
     });
     return false;
