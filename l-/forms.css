@@ -4,6 +4,21 @@
   margin-left: auto;
 }
 
+.bt-dialog .cd-comment-input-wrap,
+.bt-dialog .cd-input-field {
+  min-width: 0;
+}
+
+.bt-dialog .cd-comment-input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
 .bt-dialog.support-form-dialog {
   --native-font: 'Roboto', sans-serif;
   max-width: 600px;
