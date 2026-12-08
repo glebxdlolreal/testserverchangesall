@@ -931,7 +931,28 @@ var Wallet = {
           enableAndroidBackHandler: false,
           uiPreferences: {
             theme: 'DARK',
-            isCompact: true
+            borderRadius: 's',
+            colorsSet: {
+              'DARK': {
+                accent: '#4db2ff',
+                background: {
+                  primary: '#1a2026',
+                  qr: '#fff',
+                  tint: '#242e38'
+                },
+                connectButton: {
+                  background: '#248bda',
+                  foreground: '#fff'
+                },
+                icon: {
+                  error: '#ff5863',
+                },
+                text: {
+                  primary: '#fff',
+                  secondary: '#8794a1'
+                }
+              }
+            }
           }
         });
         tonConnectUI.setConnectRequestParameters({
