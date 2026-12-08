@@ -1,7 +1,9 @@
 var Forms = {
   options: {
     promptBinding: false,
-    renderMessageExtensions: function(root, result) {}
+    renderMessageExtensions: function(root, result) {},
+    startOver: false,
+    inputModes: {}
   },
   configure: function(options) {
     Forms.options = $.extend({}, Forms.options, options || {});
@@ -479,11 +481,89 @@ Forms.Dialog = {
     $($cont).on('paste.curPage', '.cd-comment-form', Forms.Upload.eFilePaste);
     $($cont).on('change.curPage', '.cd-dialog-options .radio', Forms.Dialog.eSelectOption);
     Forms.Dialog.syncPrompt();
+    Forms.Dialog.StartOver.init($cont);
+    Forms.Dialog.StartOver.update($cont);
   },
-  syncPrompt: function($comments, replace) {
-    if (!Forms.options.promptBinding) {
+  StartOver: {
+    init: function($dialog) {
+      if (!Forms.options.startOver) {
+        return;
+      }
+      $dialog.on('click.curPage', '.js-start-over-toggle', function(e) {
+        e.preventDefault();
+        var $actions = $(this).closest('.js-start-over');
+        if ($actions.hasClass('is-confirming') || $(this).prop('disabled')) {
+          return;
+        }
+        $actions.addClass('is-confirming');
+        $actions.find('.js-start-over-toggle').attr('aria-expanded', 'true');
+        $actions.find('.js-start-over-confirm').attr('aria-hidden', 'false');
+        $actions.find('.js-start-over-cancel').focus();
+      });
+      $dialog.on('click.curPage', '.js-start-over-cancel', function(e) {
+        e.preventDefault();
+        if ($(this).prop('disabled')) {
+          return;
+        }
+        var $actions = $(this).closest('.js-start-over');
+        $actions.removeClass('is-confirming');
+        $actions.find('.js-start-over-confirm').attr('aria-hidden', 'true');
+        $actions.find('.js-start-over-toggle').attr('aria-expanded', 'false').focus();
+      });
+    },
+    update: function(root) {
+      if (!Forms.options.startOver) {
+        return;
+      }
+      var $dialog = $(root).closest('.bt-dialog');
+      var has_answer = $dialog.find('.bt-comment[data-dialog-answered="1"]').length > 0;
+      $dialog.find('.js-start-over').toggleClass('hide', !has_answer);
+    }
+  },
+  updateTextInput: function(input_mode) {
+    var definitions = Forms.options.inputModes;
+    var definition = Object.prototype.hasOwnProperty.call(definitions, input_mode) ? definitions[input_mode] : false;
+    if (!definition) {
+      input_mode = '';
+    }
+    var $field = $('.cd-comment-form .cd-comment-input');
+    var current_mode = $field.attr('data-input-mode') || '';
+    if (!$field.length || current_mode === input_mode) {
       return;
     }
+    var value = $field.value();
+    var placeholder = $field.attr('data-placeholder') || $field.attr('placeholder') || '';
+    if ($field.is('[contenteditable]')) {
+      $field.destroyTextarea();
+    }
+    if (input_mode) {
+      var $input = $(document.createElement(definition.tag));
+      $input.attr($.extend({}, definition.attributes, {
+        'class': 'input form-control cd-form-control cd-comment-input',
+        'data-name': 'text',
+        'data-input-mode': input_mode,
+        'data-placeholder': placeholder,
+        placeholder: placeholder,
+        dir: 'auto'
+      }));
+      $field.replaceWith($input);
+      $input.defaultValue('').value(value);
+      return;
+    }
+    var $text = $('<div>', {
+      'class': 'input form-control cd-form-control cd-comment-input empty',
+      'data-name': 'text',
+      'data-input-mode': '',
+      'data-value': '',
+      'data-placeholder': placeholder,
+      contenteditable: 'true',
+      dir: 'auto'
+    });
+    $field.replaceWith($text);
+    $text.initTextarea();
+    $text.value(value);
+  },
+  syncPrompt: function($comments, replace) {
     var $prompt;
     if ($comments) {
       $prompt = $comments.filter('.bt-comment[data-dialog-prompt="1"]').add($comments.find('.bt-comment[data-dialog-prompt="1"]'));
@@ -530,6 +610,7 @@ Forms.Dialog = {
       return;
     }
     $('.cd-comment-form').toggleClass('hide', !result.need_text_reply);
+    Forms.Dialog.updateTextInput(result.input_mode || '');
     $('.cd-comment-input-wrap').toggleClass('with-attach', !!result.need_file_reply);
     $('.bt-restart-form').toggleClass('hide', !result.need_restart);
     if (result.messages_html) {
@@ -544,7 +625,13 @@ Forms.Dialog = {
       }
       $comments.appendTo($commentsWrap);
       Forms.Dialog.updateOptions($comments);
+      var previous_prompt_id = Forms.Dialog.promptMsgId;
       Forms.Dialog.syncPrompt($comments, result.replace);
+      if (previous_prompt_id &&
+          Forms.Dialog.promptMsgId !== previous_prompt_id) {
+        $commentsWrap.find('.bt-comment[data-comment-id="' + previous_prompt_id + '"]').attr('data-dialog-answered', '1');
+      }
+      Forms.Dialog.StartOver.update($commentsWrap);
       Forms.options.renderMessageExtensions($commentsWrap, result);
       var $appended_comments = $comments.filter('.bt-comment').add($comments.find('.bt-comment'));
       if ($appended_comments.length) {
@@ -555,26 +642,31 @@ Forms.Dialog = {
   eInitDialog: function(e) {
     e.preventDefault();
     var $button = $(this);
-    if ($button.data('refreshRequired')) {
+    var $dialog = $button.closest('.bt-dialog');
+    var $controls = $dialog.find('.bt-init-dialog-btn, .js-start-over-toggle, .js-start-over-cancel');
+    if ($dialog.data('restartRefreshRequired')) {
       Forms.Dialog.showTransportError(false);
       return false;
     }
     var init_hash = $button.attr(Forms.options.initHashAttr || 'data-init-hash');
-    if ($button.prop('disabled')) {
+    if ($dialog.data('restartSubmitting') || $button.prop('disabled')) {
       return false;
     }
-    $button.prop('disabled', true);
+    $dialog.data('restartSubmitting', true);
+    $controls.prop('disabled', true);
     Forms.apiRequest('initDialog', {
       init_hash: init_hash
     }, function(result) {
-      $button.prop('disabled', false);
       if (result.error) {
+        $dialog.data('restartSubmitting', false);
+        $controls.prop('disabled', false);
         return showAlert(result.error);
       }
       location.reload();
     }, function() {
-      $button.data('refreshRequired', true);
-      $button.prop('disabled', false);
+      $dialog.data('restartSubmitting', false);
+      $dialog.data('restartRefreshRequired', true);
+      $controls.prop('disabled', false);
       Forms.Dialog.showTransportError(false);
     });
     return false;
