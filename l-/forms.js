@@ -537,22 +537,23 @@ Forms.Dialog = {
         placeholder: placeholder,
         autocomplete: 'tel',
         inputmode: 'tel',
-        dir: 'auto',
-        value: value
+        dir: 'auto'
       });
       $field.replaceWith($phone);
+      $phone.value(value);
       return;
     }
     var $text = $('<div>', {
       'class': 'input form-control cd-form-control cd-comment-input empty',
       'data-name': 'text',
+      'data-value': '',
       'data-placeholder': placeholder,
       contenteditable: 'true',
-      dir: 'auto',
-      text: value
+      dir: 'auto'
     });
     $field.replaceWith($text);
     $text.initTextarea();
+    $text.value(value);
   },
   syncPrompt: function($comments, replace) {
     var $prompt;
