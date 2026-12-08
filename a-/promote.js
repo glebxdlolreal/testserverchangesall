@@ -994,8 +994,7 @@ var NewAd = {
   },
   cpmRecommendationCheck: function($form) {
     var target_type = $form.field('target_type').value();
-    if (Aj.state.cpmRecommendationEnabled === false ||
-        (['channels', 'users', 'bots', 'search'].indexOf(target_type) === -1 && !Aj.state.adId)) {
+    if (Aj.state.cpmRecommendationEnabled === false) {
       $form.data('cpmRecommendationSignature', false);
       $form.data('cpmRecommendationResponseSignature', false);
       NewAd.updateCpmRecommendation($form, false);
