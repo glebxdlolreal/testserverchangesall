@@ -521,7 +521,8 @@ Forms.Dialog = {
     }
   },
   updateTextInput: function(input_mode) {
-    var definition = Forms.options.inputModes[input_mode];
+    var definitions = Forms.options.inputModes;
+    var definition = Object.prototype.hasOwnProperty.call(definitions, input_mode) ? definitions[input_mode] : false;
     if (!definition) {
       input_mode = '';
     }
