@@ -506,7 +506,6 @@ Forms.Dialog = {
     var $text = $('<div>', {
       'class': 'input form-control cd-form-control cd-comment-input empty',
       'data-name': 'text',
-      'data-value': '',
       'data-placeholder': placeholder,
       contenteditable: 'true',
       dir: 'auto',
