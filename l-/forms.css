@@ -19,6 +19,15 @@
   white-space: pre-wrap;
 }
 
+.bt-dialog input.cd-comment-input {
+  white-space: normal;
+}
+
+.bt-dialog textarea.cd-comment-input {
+  min-height: 88px;
+  resize: vertical;
+}
+
 .bt-dialog.support-form-dialog {
   --native-font: 'Roboto', sans-serif;
   max-width: 600px;

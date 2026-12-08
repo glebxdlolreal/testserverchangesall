@@ -2,7 +2,8 @@ var Forms = {
   options: {
     promptBinding: false,
     renderMessageExtensions: function(root, result) {},
-    startOver: false
+    startOver: false,
+    inputModes: {}
   },
   configure: function(options) {
     Forms.options = $.extend({}, Forms.options, options || {});
@@ -520,32 +521,38 @@ Forms.Dialog = {
     }
   },
   updateTextInput: function(input_mode) {
-    var phone = input_mode === 'tel';
+    var definition = Forms.options.inputModes[input_mode];
+    if (!definition) {
+      input_mode = '';
+    }
     var $field = $('.cd-comment-form .cd-comment-input');
-    if (!$field.length || $field.is('[type="tel"]') === phone) {
+    var current_mode = $field.attr('data-input-mode') || '';
+    if (!$field.length || current_mode === input_mode) {
       return;
     }
     var value = $field.value();
     var placeholder = $field.attr('data-placeholder') || $field.attr('placeholder') || '';
-    if (phone) {
-      var $phone = $('<input>', {
-        type: 'tel',
-        name: 'tel',
+    if ($field.is('[contenteditable]')) {
+      $field.destroyTextarea();
+    }
+    if (input_mode) {
+      var $input = $(document.createElement(definition.tag));
+      $input.attr($.extend({}, definition.attributes, {
         'class': 'input form-control cd-form-control cd-comment-input',
         'data-name': 'text',
+        'data-input-mode': input_mode,
         'data-placeholder': placeholder,
         placeholder: placeholder,
-        autocomplete: 'tel',
-        inputmode: 'tel',
         dir: 'auto'
-      });
-      $field.replaceWith($phone);
-      $phone.value(value);
+      }));
+      $field.replaceWith($input);
+      $input.defaultValue('').value(value);
       return;
     }
     var $text = $('<div>', {
       'class': 'input form-control cd-form-control cd-comment-input empty',
       'data-name': 'text',
+      'data-input-mode': '',
       'data-value': '',
       'data-placeholder': placeholder,
       contenteditable: 'true',
