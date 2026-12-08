@@ -480,6 +480,41 @@ Forms.Dialog = {
     $($cont).on('change.curPage', '.cd-dialog-options .radio', Forms.Dialog.eSelectOption);
     Forms.Dialog.syncPrompt();
   },
+  updateTextInput: function(phone) {
+    var $field = $('.cd-comment-form .cd-comment-input');
+    if (!$field.length || $field.is('[type="tel"]') === phone) {
+      return;
+    }
+    var value = $field.value();
+    var placeholder = $field.attr('data-placeholder') || $field.attr('placeholder') || '';
+    if (phone) {
+      var $phone = $('<input>', {
+        type: 'tel',
+        name: 'tel',
+        'class': 'input form-control cd-form-control cd-comment-input',
+        'data-name': 'text',
+        'data-placeholder': placeholder,
+        placeholder: placeholder,
+        autocomplete: 'tel',
+        inputmode: 'tel',
+        dir: 'auto',
+        value: value
+      });
+      $field.replaceWith($phone);
+      return;
+    }
+    var $text = $('<div>', {
+      'class': 'input form-control cd-form-control cd-comment-input empty',
+      'data-name': 'text',
+      'data-value': '',
+      'data-placeholder': placeholder,
+      contenteditable: 'true',
+      dir: 'auto',
+      text: value
+    });
+    $field.replaceWith($text);
+    $text.initTextarea();
+  },
   syncPrompt: function($comments, replace) {
     if (!Forms.options.promptBinding) {
       return;
@@ -530,6 +565,7 @@ Forms.Dialog = {
       return;
     }
     $('.cd-comment-form').toggleClass('hide', !result.need_text_reply);
+    Forms.Dialog.updateTextInput(!!result.need_phone_reply);
     $('.cd-comment-input-wrap').toggleClass('with-attach', !!result.need_file_reply);
     $('.bt-restart-form').toggleClass('hide', !result.need_restart);
     if (result.messages_html) {
