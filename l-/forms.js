@@ -1,7 +1,8 @@
 var Forms = {
   options: {
     promptBinding: false,
-    renderMessageExtensions: function(root, result) {}
+    renderMessageExtensions: function(root, result) {},
+    startOver: false
   },
   configure: function(options) {
     Forms.options = $.extend({}, Forms.options, options || {});
@@ -479,8 +480,47 @@ Forms.Dialog = {
     $($cont).on('paste.curPage', '.cd-comment-form', Forms.Upload.eFilePaste);
     $($cont).on('change.curPage', '.cd-dialog-options .radio', Forms.Dialog.eSelectOption);
     Forms.Dialog.syncPrompt();
+    Forms.Dialog.StartOver.init($cont);
+    Forms.Dialog.StartOver.update($cont);
   },
-  updateTextInput: function(phone) {
+  StartOver: {
+    init: function($dialog) {
+      if (!Forms.options.startOver) {
+        return;
+      }
+      $dialog.on('click.curPage', '.js-start-over-toggle', function(e) {
+        e.preventDefault();
+        var $actions = $(this).closest('.js-start-over');
+        if ($actions.hasClass('is-confirming') || $(this).prop('disabled')) {
+          return;
+        }
+        $actions.addClass('is-confirming');
+        $actions.find('.js-start-over-toggle').attr('aria-expanded', 'true');
+        $actions.find('.js-start-over-confirm').attr('aria-hidden', 'false');
+        $actions.find('.js-start-over-cancel').focus();
+      });
+      $dialog.on('click.curPage', '.js-start-over-cancel', function(e) {
+        e.preventDefault();
+        if ($(this).prop('disabled')) {
+          return;
+        }
+        var $actions = $(this).closest('.js-start-over');
+        $actions.removeClass('is-confirming');
+        $actions.find('.js-start-over-confirm').attr('aria-hidden', 'true');
+        $actions.find('.js-start-over-toggle').attr('aria-expanded', 'false').focus();
+      });
+    },
+    update: function(root) {
+      if (!Forms.options.startOver) {
+        return;
+      }
+      var $dialog = $(root).closest('.bt-dialog');
+      var has_answer = $dialog.find('.bt-comment[data-dialog-answered="1"]').length > 0;
+      $dialog.find('.js-start-over').toggleClass('hide', !has_answer);
+    }
+  },
+  updateTextInput: function(input_mode) {
+    var phone = input_mode === 'tel';
     var $field = $('.cd-comment-form .cd-comment-input');
     if (!$field.length || $field.is('[type="tel"]') === phone) {
       return;
@@ -515,9 +555,6 @@ Forms.Dialog = {
     $text.initTextarea();
   },
   syncPrompt: function($comments, replace) {
-    if (!Forms.options.promptBinding) {
-      return;
-    }
     var $prompt;
     if ($comments) {
       $prompt = $comments.filter('.bt-comment[data-dialog-prompt="1"]').add($comments.find('.bt-comment[data-dialog-prompt="1"]'));
@@ -564,7 +601,7 @@ Forms.Dialog = {
       return;
     }
     $('.cd-comment-form').toggleClass('hide', !result.need_text_reply);
-    Forms.Dialog.updateTextInput(!!result.need_phone_reply);
+    Forms.Dialog.updateTextInput(result.input_mode || '');
     $('.cd-comment-input-wrap').toggleClass('with-attach', !!result.need_file_reply);
     $('.bt-restart-form').toggleClass('hide', !result.need_restart);
     if (result.messages_html) {
@@ -581,11 +618,11 @@ Forms.Dialog = {
       Forms.Dialog.updateOptions($comments);
       var previous_prompt_id = Forms.Dialog.promptMsgId;
       Forms.Dialog.syncPrompt($comments, result.replace);
-      if (Forms.options.promptBinding &&
-          previous_prompt_id &&
+      if (previous_prompt_id &&
           Forms.Dialog.promptMsgId !== previous_prompt_id) {
         $commentsWrap.find('.bt-comment[data-comment-id="' + previous_prompt_id + '"]').attr('data-dialog-answered', '1');
       }
+      Forms.Dialog.StartOver.update($commentsWrap);
       Forms.options.renderMessageExtensions($commentsWrap, result);
       var $appended_comments = $comments.filter('.bt-comment').add($comments.find('.bt-comment'));
       if ($appended_comments.length) {
@@ -597,7 +634,7 @@ Forms.Dialog = {
     e.preventDefault();
     var $button = $(this);
     var $dialog = $button.closest('.bt-dialog');
-    var $controls = $dialog.find('.bt-init-dialog-btn, .js-support-start-over-toggle, .js-support-start-over-cancel');
+    var $controls = $dialog.find('.bt-init-dialog-btn, .js-start-over-toggle, .js-start-over-cancel');
     if ($dialog.data('restartRefreshRequired')) {
       Forms.Dialog.showTransportError(false);
       return false;
