@@ -932,7 +932,6 @@ var Wallet = {
           uiPreferences: {
             theme: 'DARK',
             borderRadius: 's',
-            isCompact: true,
             colorsSet: {
               'DARK': {
                 accent: '#4db2ff',

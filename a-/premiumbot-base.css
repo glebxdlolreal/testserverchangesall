@@ -9,7 +9,9 @@ html {
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
   background: var(--page);
-
+  /* A classic scrollbar takes its width out of the page, 15 to 17 px on a desktop client, and only on a page long
+     enough to scroll: the star and the title would stand 8 px further left there than on a short page and step
+     sideways when one follows the other. The page scrolls without showing a bar, as it does on a phone. */
   scrollbar-width: none;
 }
 
@@ -26,17 +28,19 @@ body {
   font-family: var(--font);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
-
+  /* Proportional figures; tabular only where prices align in a column. */
   font-variant-numeric: normal;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-
+  /* Nothing on a page is text to copy: a drag across it or a long press selects none of it. */
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
 }
 
+
+/* A field, should a page come to hold one, is still a field. */
 input,
 textarea,
 [contenteditable='true'] {
@@ -94,6 +98,8 @@ img {
   outline: none;
 }
 
+/* For screen readers only. A plan tile's saving in money is such a part with no class to say so: the tile shows it as
+   a struck price and a percent. */
 .sr-only,
 .plan-total > .plan-saving {
   position: absolute !important;
@@ -108,22 +114,13 @@ img {
   border: 0;
 }
 
-@property --pm-top-run {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-html {
-  --pm-top-run: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
-  --pm-top: var(--pm-top-run);
-}
-
+/* App frame: safe areas from the bridge. In fullscreen the top one is the status bar and the content one Telegram's
+   floating Close and menu under it, so content starts below both; under Telegram's header both are 0. */
 #app {
-
+  /* Its own stacking context, so the light field (fx.css .fx-env) lies over the page colour and under the screens. */
   isolation: isolate;
   min-height: var(--tg-viewport-stable-height, 100vh);
-  padding-top: var(--pm-top);
+  padding-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
   padding-left: var(--tg-safe-area-inset-left, 0px);
   padding-right: var(--tg-safe-area-inset-right, 0px);
 }
@@ -134,12 +131,18 @@ html {
   padding: var(--space-16) 0 calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px) + var(--page-end, var(--space-16)) + var(--main-total-room, 0px));
 }
 
+/* The home indicator's inset (34 px on iOS) is off the grid; rounded up, every page ends on it. */
 @supports (padding: round(up, 1px, 4px)) {
   .screen {
     padding-bottom: round(up, calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px) + var(--page-end, var(--space-16)) + var(--main-total-room, 0px)), var(--space-4));
   }
 }
 
+/* A page ends at its last content (design §11.3): the gap after its last section, or after its sheet's last one,
+   separates it from nothing and would only scroll the page on into empty room. Hidden boxes after it do not count, nor
+   a ghost fading out of the flow (src/fx/effects.ts lift); a section with anything shown after it, the in-page bar
+   included, keeps its gap. The content is the screen's last child, or the one before .main-total where the server
+   prints the pay total, the toasts and the live region after it inside .screen. */
 .screen > :is(:last-child, :has(+ .main-total)) > .section:not(:has(~ :not([hidden], .fx-ghost))),
 .screen > :is(:last-child, :has(+ .main-total)) > :not(:has(~ :not([hidden], .fx-ghost))) > .section:not(:has(~ :not([hidden], .fx-ghost))) {
   margin-bottom: 0;
@@ -159,6 +162,8 @@ html {
   }
 }
 
+/* A screen on its way out stays where it was, fixed, while the document scrolls to the one coming in
+   (src/ui/shell.ts); `is-leaving` alone covers the wait for the arriving stage, before the move is chosen. */
 .screen.is-leaving {
   position: fixed;
   right: 0;
@@ -166,6 +171,8 @@ html {
   pointer-events: none;
 }
 
+/* Titles take focus by script after navigation (for screen readers). They are not in the tab order, so no ring:
+   after a MainButton tap the browser has seen no pointer and would otherwise draw one. */
 [tabindex="-1"]:focus-visible {
   outline: none;
 }

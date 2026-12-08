@@ -1,6 +1,8 @@
+/* Lightweight tlottie enhancement for Premium Bot. Static posters remain the fallback. */
 window.PremiumLottie = (function() {
   'use strict';
 
+  // Deployments and standalone playgrounds may override the engines' root before this script runs.
   var WASM_URL = (window.PMA_LOTTIE_WASM_BASE || '/js/') + 'premiumbot-tlottie.wasm';
   var NOSIMD_URL = (window.PMA_LOTTIE_WASM_BASE || '/js/') + 'premiumbot-tlottie.nosimd.wasm';
   var SIMD_PROBE = new Uint8Array([
@@ -52,6 +54,7 @@ window.PremiumLottie = (function() {
     };
   };
 
+  // Where the frame's pixels lie in the engine's memory; 0 when it could not draw.
   Engine.prototype.render = function(handle, frame, width, height) {
     return this.exports.tlottie_render(handle, frame, width, height, 1);
   };
@@ -117,6 +120,8 @@ window.PremiumLottie = (function() {
     return enginePromise;
   }
 
+  // A sticker's file as the bytes the engine takes, asked for once in the life of the script. A page may ask ahead
+  // of the page that shows the sticker (preload), and a second visit asks nothing.
   var files = {};
 
   function loadFile(url) {
@@ -187,7 +192,7 @@ window.PremiumLottie = (function() {
     var target = player.target;
     var cssSize = target.clientWidth || 96;
     var size = Math.max(1, Math.round(cssSize * (window.devicePixelRatio || 1)));
-
+    // A display that refreshes faster than the file's rate asks for the same frame again.
     if (frame === player.frame && size === player.canvas.width) {
       return true;
     }
@@ -199,7 +204,7 @@ window.PremiumLottie = (function() {
     if (!pointer) {
       return false;
     }
-
+    // The pixels are read where the engine drew them: a new view only when it moved them or its memory grew.
     var buffer = player.engine.exports.memory.buffer;
     if (!player.image || player.buffer !== buffer || player.pointer !== pointer || player.image.width !== size) {
       player.image = new ImageData(new Uint8ClampedArray(buffer, pointer, size * size * 4), size, size);
@@ -217,6 +222,8 @@ window.PremiumLottie = (function() {
     return true;
   }
 
+  // Plays once, by the clock at the file's own rate, and rests on the last frame. Reduced motion shows that frame
+  // alone.
   function play(player) {
     var frameRate = player.info.frameRate || 60;
     var last = Math.max(1, player.info.frameCount || 1) - 1;
@@ -236,7 +243,7 @@ window.PremiumLottie = (function() {
       if (player.cancelled) {
         return;
       }
-
+      // A page that stalled goes on from where it stopped: one step counts for a tenth of a second at most.
       if (lastTime) {
         position += Math.min(now - lastTime, 100) * frameRate / 1000;
       }
@@ -258,6 +265,10 @@ window.PremiumLottie = (function() {
     player.frameRequest = requestAnimationFrame(tick);
   }
 
+  // Ahead of the page that shows them: the engine, and the files this page names in data-lottie-preload, addresses
+  // apart by spaces, on any element. Asked for once the page has settled, so they take nothing from its own start.
+  // A page that names none asks for nothing, and a failure here costs nothing: the page that shows the sticker asks
+  // again.
   function preload(root) {
     var urls = [];
     var nodes = root.querySelectorAll('[data-lottie-preload]');
@@ -321,7 +332,7 @@ window.PremiumLottie = (function() {
           player.handle = player.engine.create(values[1]);
           player.info = player.engine.info(player.handle);
           play(player);
-
+          // A tap plays it again.
           player.replay = function() {
             if (!player.cancelled && !reducedMotion()) {
               play(player);
