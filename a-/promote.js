@@ -198,9 +198,6 @@ var Ads = {
       }
     }
     Ads.updateAmountEurValue(this);
-    if (this.name === 'cpm') {
-      NewAd.updateCpmRecommendation($(this).parents('form'), $(this).parents('form').data('cpmRecommendationResponse'));
-    }
   },
   updateField: function($fieldEl, focused) {
     var $formGroup = $fieldEl.fieldEl().parents('.form-group');
