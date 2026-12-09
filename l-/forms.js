@@ -638,8 +638,8 @@ Forms.Dialog = {
       }
       try {
         $date.text(new Intl.DateTimeFormat(undefined, {
-          day: '2-digit',
-          month: '2-digit',
+          day: 'numeric',
+          month: 'short',
           year: 'numeric',
           timeZone: 'UTC'
         }).format(date));
