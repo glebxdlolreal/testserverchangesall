@@ -13,6 +13,7 @@ var Forms = {
     Forms.configure(options);
     Forms.Dialog.init();
     $(function() {
+      Forms.Dialog.localizeDates($('.bt-comments'));
       Forms.options.renderMessageExtensions($('.bt-comments'));
     });
   },
@@ -616,6 +617,35 @@ Forms.Dialog = {
       $('.radio', this).prop('disabled', true);
     });
   },
+  localizeDates: function(root) {
+    $(root).find('time[data-dialog-utc-date]').each(function() {
+      var $date = $(this);
+      var value = $date.attr('data-dialog-utc-date');
+      var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+      if (!match) {
+        return;
+      }
+      var year = Number(match[1]);
+      var month = Number(match[2]);
+      var day = Number(match[3]);
+      var date = new Date(0);
+      date.setUTCFullYear(year, month - 1, day);
+      date.setUTCHours(0, 0, 0, 0);
+      if (date.getUTCFullYear() !== year ||
+          date.getUTCMonth() !== month - 1 ||
+          date.getUTCDate() !== day) {
+        return;
+      }
+      try {
+        $date.text(new Intl.DateTimeFormat(undefined, {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          timeZone: 'UTC'
+        }).format(date));
+      } catch (e) {}
+    });
+  },
   updateMessages: function(result) {
     if (result.reset) {
       location.reload();
@@ -627,6 +657,7 @@ Forms.Dialog = {
     $('.bt-restart-form').toggleClass('hide', !result.need_restart);
     if (result.messages_html) {
       var $comments = $(result.messages_html);
+      Forms.Dialog.localizeDates($comments);
       var $commentsWrap = $('.bt-comments');
       var $old_comments = $commentsWrap.find('.bt-comment');
       $old_comments.attr('data-dialog-retired', '1').removeAttr('data-dialog-prompt');
