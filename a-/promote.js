@@ -3352,6 +3352,7 @@ var Account = {
     } catch (e) {
       return;
     }
+    if (payment.frame && payment.frame.attr('src') === url) return;
     Account.fiatCloseFrame();
     payment.frameOrigin = parsed.origin;
     payment.frame = $('<iframe class="js-fiat-hosted-frame"></iframe>').attr({
