@@ -570,6 +570,59 @@ window.PremiumApp = window.PremiumApp || (function() {
     } catch (error) {}
   }
 
+  var curAllowsToWritePM = null;
+  var writeAccessPromise = false;
+  var writeAccessTimer = 0;
+  var WRITE_ACCESS_TIMEOUT_MS = 60000;
+
+  function getAllowsToWritePM() {
+    if (curAllowsToWritePM === null) {
+      var app = webApp();
+      curAllowsToWritePM = app && app.initDataUnsafe && app.initDataUnsafe.user
+        ? !!app.initDataUnsafe.user.allows_write_to_pm
+        : false;
+    }
+    return curAllowsToWritePM;
+  }
+
+  function finishWriteAccess(resolve, granted) {
+    if (writeAccessTimer) {
+      clearTimeout(writeAccessTimer);
+      writeAccessTimer = 0;
+    }
+    writeAccessPromise = false;
+    resolve(!!granted);
+  }
+
+  function requestToWritePM() {
+    var app = webApp();
+    if (!app || getAllowsToWritePM()) {
+      return Promise.resolve(true);
+    }
+    if (writeAccessPromise) {
+      return writeAccessPromise;
+    }
+    if (!app.isVersionAtLeast('6.9') || typeof app.requestWriteAccess !== 'function') {
+      return Promise.resolve(false);
+    }
+    writeAccessPromise = new Promise(function(resolve) {
+      writeAccessTimer = setTimeout(function() {
+        finishWriteAccess(resolve, false);
+      }, WRITE_ACCESS_TIMEOUT_MS);
+      try {
+        app.requestWriteAccess(function(granted) {
+          if (granted) {
+            curAllowsToWritePM = true;
+          }
+          finishWriteAccess(resolve, granted);
+        });
+      } catch (error) {
+        finishWriteAccess(resolve, false);
+      }
+    });
+    return writeAccessPromise;
+  }
+
   function openInvoice(url, resultFlow, button) {
     var app = webApp();
     if (!app || !url) {
@@ -579,6 +632,21 @@ window.PremiumApp = window.PremiumApp || (function() {
     if (!app.isVersionAtLeast('6.1') || unanswered[url]) {
       logInvoice(flow, 'open');
       app.openTelegramLink(url);
+      return;
+    }
+    if (!getAllowsToWritePM()) {
+      if (!app.isVersionAtLeast('6.9') || typeof app.requestWriteAccess !== 'function') {
+        logInvoice(flow, 'open');
+        app.openTelegramLink(url);
+        return;
+      }
+      requestToWritePM().then(function(granted) {
+        if (granted) {
+          openInvoice(url, resultFlow, button);
+        } else if (!invoiceFallback(button)) {
+          showBanner(scriptText('pm-required'));
+        }
+      });
       return;
     }
     if (invoice) {
