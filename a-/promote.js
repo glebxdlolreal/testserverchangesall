@@ -88,14 +88,6 @@ var Ads = {
     return target_type != 'search' &&
            !(target_type == 'users' && placement == 'news_feed');
   },
-  viewsPerUserValue: function($form) {
-    var $fieldEl = $form.field('views_per_user');
-    return $fieldEl.data('value') || $fieldEl.value();
-  },
-  viewsPeriodValue: function($form) {
-    var $fieldEl = $form.field('views_period');
-    return $fieldEl.length ? ($fieldEl.data('value') || 'day') : '';
-  },
   wrapAmount: function(value, no_currency, field_format, decimals) {
     var base_decimals = Ads.ownerCurrencyDecimals();
     if (typeof decimals === 'undefined') {
@@ -2144,7 +2136,7 @@ var NewAd = {
           var val = value[j], valFull = valueFull[val] || {};
           list.push(valFull.username ? '<a class="value" href="https://t.me/' + valFull.username + '" rel="noopener" target="_blank" dir="auto">' + valFull.name + '</a>' : '<span class="value" dir="auto">' + valFull.name + '</span>');
         }
-        var list_or = (field == 'langs' || field == 'topics' || field == 'countries' || field == 'locations' || field == 'user_langs' || field == 'user_topics' && !Aj.state.intersectTopicsCheckbox.prop('checked') || field == 'user_channels' || field == 'audiences' || field == 'search_queries' || field == 'search_countries')
+        var list_or = (field == 'langs' || field == 'topics' || field == 'countries' || field == 'locations' || field == 'user_langs' || field == 'user_topics' && !Aj.state.intersectTopicsCheckbox.prop('checked') || field == 'user_channels' || field == 'user_bots' || field == 'audiences' || field == 'search_queries' || field == 'search_countries')
         lang_params[field] = joinTargets(list, list_or);
       } else {
         lang_params[field] = '';
@@ -2208,6 +2200,9 @@ var NewAd = {
         if (len.user_channels > 0) {
           user_targets.push(l('WEB_AD_TARGET_USER_CHANNELS', lang_params));
         }
+        if (len.user_bots > 0) {
+          user_targets.push(l('WEB_AD_TARGET_USER_BOTS', lang_params));
+        }
         if (len.audiences > 0) {
           user_targets.push(l('WEB_AD_TARGET_AUDIENCES', lang_params));
         }
@@ -2227,6 +2222,9 @@ var NewAd = {
         }
         if (len.exclude_user_channels > 0) {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_CHANNELS', lang_params) + '</div>';
+        }
+        if (len.exclude_user_bots > 0) {
+          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_BOTS', lang_params) + '</div>';
         }
         if (len.exclude_audiences > 0) {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_EXCLUDE_AUDIENCES', lang_params) + '</div>';
@@ -2270,8 +2268,7 @@ var NewAd = {
       $form.field('media').value(),
       $form.field('ad_info').value(),
       $form.field('cpm').value(),
-      Ads.viewsPerUserValue($form),
-      Ads.viewsPeriodValue($form),
+      $form.field('views_per_user').value(),
       $form.field('budget').value(),
       $form.field('daily_budget').value(),
       $form.field('active').value(),
@@ -2347,8 +2344,7 @@ var NewAd = {
     var media       = $form.field('media').value();
     var ad_info     = $form.field('ad_info').value();
     var cpm         = Ads.amountFieldValue($form, 'cpm');
-    var views_per_user = Ads.viewsPerUserValue($form);
-    var views_period = Ads.viewsPeriodValue($form);
+    var views_per_user = $form.field('views_per_user').value();
     var budget      = Ads.amountFieldValue($form, 'budget');
     var daily_budget = Ads.amountFieldValue($form, 'daily_budget');
     var active      = $form.field('active').value();
@@ -2394,7 +2390,6 @@ var NewAd = {
       ad_info: ad_info,
       cpm: cpm,
       views_per_user: views_per_user,
-      views_period: views_period,
       budget: budget,
       daily_budget: daily_budget,
       active: active,
@@ -2486,8 +2481,7 @@ var NewAd = {
     var media       = $form.field('media').value();
     var ad_info     = $form.field('ad_info').value();
     var cpm         = Ads.amountFieldValue($form, 'cpm');
-    var views_per_user = Ads.viewsPerUserValue($form);
-    var views_period = Ads.viewsPeriodValue($form);
+    var views_per_user = $form.field('views_per_user').value();
     var budget      = Ads.amountFieldValue($form, 'budget');
     var daily_budget = Ads.amountFieldValue($form, 'daily_budget');
     var active      = $form.field('active').value();
@@ -2517,7 +2511,6 @@ var NewAd = {
       ad_info: ad_info,
       cpm: cpm,
       views_per_user: views_per_user,
-      views_period: views_period,
       budget: budget,
       daily_budget: daily_budget,
       active: active,
@@ -3934,8 +3927,7 @@ var EditAd = {
       $form.field('schedule').value(),
       $form.field('schedule_tz_custom').value(),
       $form.field('schedule_tz').value(),
-      Ads.viewsPerUserValue($form),
-      Ads.viewsPeriodValue($form)
+      $form.field('views_per_user').value()
     ];
     if ($form.field('picture').prop('checked')) {
       values.push('picture');
@@ -4444,8 +4436,7 @@ var EditAd = {
     var schedule    = $form.field('schedule').value();
     var schedule_tz_custom = $form.field('schedule_tz_custom').value();
     var schedule_tz = $form.field('schedule_tz').value();
-    var views_per_user = Ads.viewsPerUserValue($form);
-    var views_period = Ads.viewsPeriodValue($form);
+    var views_per_user = $form.field('views_per_user').value();
 
     if (!title.length) {
       $form.field('title').focus();
@@ -4477,8 +4468,7 @@ var EditAd = {
       cpm: cpm,
       daily_budget: daily_budget,
       active: active,
-      views_per_user: views_per_user,
-      views_period: views_period
+      views_per_user: views_per_user
     };
     if (Ads.isUserpicCostAllowed($form) &&
         $form.field('picture').prop('checked')) {
