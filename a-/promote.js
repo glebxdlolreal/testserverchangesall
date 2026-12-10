@@ -2357,7 +2357,12 @@ var NewAd = {
           user_targets.push(l('WEB_AD_TARGET_USER_TOPICS', lang_params));
         }
         if (len.user_chats > 0) {
-          user_targets.push(l('WEB_AD_TARGET_USER_CHATS', lang_params));
+          if (Aj.state.userBotsAvailable) {
+            user_targets.push(l('WEB_AD_TARGET_USER_CHATS', lang_params));
+          } else {
+            lang_params.user_channels = lang_params.user_chats;
+            user_targets.push(l('WEB_AD_TARGET_USER_CHANNELS', lang_params));
+          }
         }
         if (len.audiences > 0) {
           user_targets.push(l('WEB_AD_TARGET_AUDIENCES', lang_params));
@@ -2377,7 +2382,12 @@ var NewAd = {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_TOPICS', lang_params) + '</div>';
         }
         if (len.exclude_user_chats > 0) {
-          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_CHATS', lang_params) + '</div>';
+          if (Aj.state.userBotsAvailable) {
+            overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_CHATS', lang_params) + '</div>';
+          } else {
+            lang_params.exclude_user_channels = lang_params.exclude_user_chats;
+            overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_CHANNELS', lang_params) + '</div>';
+          }
         }
         if (len.exclude_audiences > 0) {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_EXCLUDE_AUDIENCES', lang_params) + '</div>';
