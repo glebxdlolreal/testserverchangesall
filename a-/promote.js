@@ -722,18 +722,6 @@ var NewAd = {
           onUpdate: NewAd.onSelectUpdate,
           onChange: Ads.onSelectChange
         });
-      } else if (selectData.user_chat_search) {
-        Ads.initSelect(state.$form, selectData.field, {
-          items: Aj.state[selectData.items_key] || [],
-          pairedField: selectData.paired_field || false,
-          l_limit: (selectData.limit_error || ''),
-          renderSelectedItem: function(val, item) {
-            return '<div class="selected-item' + (item.photo ? ' has-photo' : '') + '" data-val="' + cleanHTML(val.toString()) + '">' + (item.photo ? '<div class="selected-item-photo">' + item.photo + '</div>' : '') + '<span class="close"></span><div class="label">' + item.name + '</div></div>';
-          },
-          onEnter: NewAd.onUserChatSearch,
-          onUpdate: NewAd.onSelectUpdate,
-          onChange: Ads.onSelectChange
-        });
       } else if (selectData.location_search) {
         var $cFieldEl = state.$form.field(selectData.c_field).fieldEl();
         $cFieldEl.data('l_field', selectData.field);
@@ -1053,7 +1041,7 @@ var NewAd = {
     }
     var supported_fields = ['langs', 'topics', 'exclude_topics', 'channels', 'exclude_channels',
       'countries', 'locations', 'user_langs', 'user_topics', 'exclude_user_topics',
-      'user_chats', 'exclude_user_chats', 'audiences', 'exclude_audiences',
+      'user_channels', 'exclude_user_channels', 'audiences', 'exclude_audiences',
       'bots', 'search_queries', 'search_countries'];
     if (Aj.state.selectList) {
       for (var i = 0; i < Aj.state.selectList.length; i++) {
@@ -1278,44 +1266,6 @@ var NewAd = {
       }
       if (result.bot) {
         var item = result.bot;
-        $fieldEl.trigger('selectval', [item, true]);
-        $fieldEl.data('prevval', '');
-      }
-    });
-  },
-  onUserChatSearch: function(field, value) {
-    var $fieldEl = Aj.state.$form.field(field);
-    var $formGroup = $fieldEl.fieldEl().parents('.form-group');
-    var prev_value = $fieldEl.data('prevval');
-    if (prev_value && prev_value == value) {
-      return false;
-    }
-    $fieldEl.data('prevval', value);
-    Ads.hideFieldError($fieldEl);
-    if (!value) {
-      return false;
-    }
-    var user_chats_limit = Aj.state.userChatItemsLimit;
-    if ($fieldEl.data('value').length >= user_chats_limit) {
-      var selOpts = $fieldEl.data('selOpts');
-      if (selOpts.l_limit) {
-        Ads.showFieldError($fieldEl, selOpts.l_limit);
-        return false;
-      }
-    }
-    $formGroup.addClass('field-loading');
-    Aj.apiRequest('searchUserChat', {
-      owner_id: Aj.state.ownerId,
-      query: value,
-      field: field
-    }, function(result) {
-      $formGroup.removeClass('field-loading');
-      if (result.error) {
-        Ads.showFieldError($fieldEl, result.error);
-        return false;
-      }
-      if (result.chat) {
-        var item = result.chat;
         $fieldEl.trigger('selectval', [item, true]);
         $fieldEl.data('prevval', '');
       }
@@ -2295,7 +2245,7 @@ var NewAd = {
           var val = value[j], valFull = valueFull[val] || {};
           list.push(valFull.username ? '<a class="value" href="https://t.me/' + valFull.username + '" rel="noopener" target="_blank" dir="auto">' + valFull.name + '</a>' : '<span class="value" dir="auto">' + valFull.name + '</span>');
         }
-        var list_or = (field == 'langs' || field == 'topics' || field == 'countries' || field == 'locations' || field == 'user_langs' || field == 'user_topics' && !Aj.state.intersectTopicsCheckbox.prop('checked') || field == 'user_chats' || field == 'audiences' || field == 'search_queries' || field == 'search_countries')
+        var list_or = (field == 'langs' || field == 'topics' || field == 'countries' || field == 'locations' || field == 'user_langs' || field == 'user_topics' && !Aj.state.intersectTopicsCheckbox.prop('checked') || field == 'user_channels' || field == 'audiences' || field == 'search_queries' || field == 'search_countries')
         lang_params[field] = joinTargets(list, list_or);
       } else {
         lang_params[field] = '';
@@ -2356,8 +2306,8 @@ var NewAd = {
         if (len.user_topics > 0) {
           user_targets.push(l('WEB_AD_TARGET_USER_TOPICS', lang_params));
         }
-        if (len.user_chats > 0) {
-          user_targets.push(l('WEB_AD_TARGET_USER_CHATS', lang_params));
+        if (len.user_channels > 0) {
+          user_targets.push(l('WEB_AD_TARGET_USER_CHANNELS', lang_params));
         }
         if (len.audiences > 0) {
           user_targets.push(l('WEB_AD_TARGET_AUDIENCES', lang_params));
@@ -2376,8 +2326,8 @@ var NewAd = {
         if (len.exclude_user_topics > 0) {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_TOPICS', lang_params) + '</div>';
         }
-        if (len.exclude_user_chats > 0) {
-          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_CHATS', lang_params) + '</div>';
+        if (len.exclude_user_channels > 0) {
+          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_CHANNELS', lang_params) + '</div>';
         }
         if (len.exclude_audiences > 0) {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_EXCLUDE_AUDIENCES', lang_params) + '</div>';
@@ -3402,6 +3352,7 @@ var Account = {
     } catch (e) {
       return;
     }
+    if (payment.frame && payment.frame.attr('src') === url) return;
     Account.fiatCloseFrame();
     payment.frameOrigin = parsed.origin;
     payment.frame = $('<iframe class="js-fiat-hosted-frame"></iframe>').attr({
