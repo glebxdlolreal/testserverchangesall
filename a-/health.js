@@ -54,21 +54,15 @@ function fetchGraph(id, tokenData, retry) {
   }).then(function (response) { 
     if (response.status !== 200) {
       console.error('Async graph fetch error. Status Code: ', response);
-      if (response.status === 500 && retry < 5) {
+      if (response.status === 500) {
         loadingEl.innerHTML = 'Internal Server Error, Retrying '+(++retry) +'...';
         setTimeout(function () {
           fetchGraph(id, tokenData, retry)
         }, 1000 * retry);
-      } else if (response.status === 500) {
-        loadingEl.innerHTML = 'Failed to load this graph.';
       }
       return;
     }
     return response.json().then(function (json) {
-      if (json.error) {
-        loadingEl.innerHTML = json.error;
-        return;
-      }
       renderGraph(id, json);
     });
   });
