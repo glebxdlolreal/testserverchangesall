@@ -3184,6 +3184,8 @@ var Account = {
         messageListener: false,
         orderId: '',
         attemptId: '',
+        verificationFinished: false,
+        status: '',
         ownerId: $('.js-fiat-payment-form', cont).field('owner_id').value()
       };
       cont.on('submit.curLayer', '.js-fiat-payment-form', Account.eFiatCreateOrder);
@@ -3201,6 +3203,7 @@ var Account = {
         if (saved && saved.orderId && saved.attemptId) {
           payment.orderId = saved.orderId;
           payment.attemptId = saved.attemptId;
+          payment.verificationFinished = !!saved.verificationFinished;
           $('.js-fiat-payment-form', cont).hide();
           $('.js-fiat-payment-flow', cont).prop('hidden', false);
           Account.fiatStatus();
@@ -3229,8 +3232,8 @@ var Account = {
       return ('0' + byte.toString(16)).slice(-2);
     }).join('');
   },
-  fiatText: function(text) {
-    $('.js-fiat-payment-status', Aj.layer).text(text);
+  fiatText: function(text, animated) {
+    $('.js-fiat-payment-status', Aj.layer).text(text).toggleClass('dots-animated', !!animated);
   },
   fiatApi: function(method, params, onSuccess) {
     var payment = Aj.layerState.fiatPayment;
@@ -3253,7 +3256,8 @@ var Account = {
     try {
       localStorage.setItem('adsFiatPayment_' + payment.ownerId, JSON.stringify({
         orderId: payment.orderId,
-        attemptId: payment.attemptId
+        attemptId: payment.attemptId,
+        verificationFinished: payment.verificationFinished
       }));
     } catch (e) {}
   },
@@ -3261,18 +3265,30 @@ var Account = {
     var payment = Aj.layerState.fiatPayment;
     payment.orderId = result.order_id;
     payment.attemptId = result.attempt_id || payment.attemptId;
+    payment.status = result.status;
+    if (result.status !== 'verification_required') {
+      payment.verificationFinished = false;
+    }
     Account.fiatSave();
     $('.js-fiat-payment-form', Aj.layer).hide();
     $('.js-fiat-payment-flow', Aj.layer).prop('hidden', false);
+    if (result.status !== 'form_ready') {
+      $('.js-fiat-payment-methods', Aj.layer).empty();
+    }
     if (result.status === 'form_ready') {
       Account.fiatText('Choose a payment method.');
       Account.fiatMethods(result.hosted_methods || []);
-    } else if (result.status === 'form_pending' || result.status === 'created') {
-      Account.fiatText('Preparing the secure checkout…');
+    } else if (result.status === 'created') {
+      Account.fiatText('Preparing the secure checkout…', true);
+      Account.fiatForm();
+    } else if (result.status === 'form_pending') {
+      Account.fiatText('Preparing the secure checkout…', true);
       Account.fiatPoll();
     } else if (result.status === 'verification_required') {
       Account.fiatText('Complete bank verification. The balance will update after confirmation.');
-      Account.fiatOpenFrame(result.verification_url);
+      if (!payment.verificationFinished) {
+        Account.fiatOpenFrame(result.verification_url);
+      }
       Account.fiatPoll();
     } else if (result.status === 'failed' || result.status === 'expired' || result.status === 'settlement_conflict') {
       Account.fiatText('Payment was not completed. You can retry with the same locked amount.');
@@ -3280,13 +3296,12 @@ var Account = {
     } else if (result.status === 'credited') {
       Account.fiatText('Payment completed. Gram has been credited to your balance.');
       Account.fiatCloseFrame();
-      $('.js-fiat-payment-methods', Aj.layer).empty();
       $('<div class="popup-button submit-form-btn js-fiat-payment-method"></div>')
         .attr('data-method', 'new_order')
         .text('Make another top-up')
         .appendTo($('.js-fiat-payment-methods', Aj.layer));
     } else {
-      Account.fiatText('Payment is being confirmed. You can close this window and return later.');
+      Account.fiatText('Payment is being confirmed. You can close this window and return later.', true);
       Account.fiatPoll();
     }
     if (result.error) {
@@ -3383,12 +3398,22 @@ var Account = {
         return;
       }
     }
-    if (!raw || raw.eventType !== 'payment_form_submit' || !raw.eventData || !raw.eventData.credentials) return;
+    if (!raw || !raw.eventData) return;
     try {
       if (JSON.stringify(raw).length > 32768) return;
     } catch (e) {
       return;
     }
+    if (raw.eventType === 'web_app_open_tg_link') {
+      if (payment.status !== 'verification_required' || typeof raw.eventData.path_full !== 'string' || raw.eventData.path_full.charAt(0) !== '/') return;
+      payment.verificationFinished = true;
+      Account.fiatSave();
+      Account.fiatCloseFrame();
+      Account.fiatText('Payment is being confirmed. You can close this window and return later.', true);
+      Account.fiatStatus();
+      return;
+    }
+    if (raw.eventType !== 'payment_form_submit' || !raw.eventData.credentials) return;
     var credentials = raw.eventData.credentials;
     if (credentials.type !== 'card' || typeof credentials.token !== 'string' || credentials.token.length < 4 || credentials.token.length > 512) return;
     payment.pendingCredentials = {
