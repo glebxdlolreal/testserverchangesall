@@ -3032,6 +3032,14 @@ form > .sanim > .form-group {
   display: flex;
   margin: 0 -6px;
 }
+.form-group .views-per-user-group {
+  display: flex;
+  margin: 0 -6px;
+}
+.form-group .views-per-user-group .pr-dropdown-wrap {
+  flex-basis: 50%;
+  margin: 0 6px;
+}
 .form-group .datetime-group .date-input-wrap {
   width: 50%;
   margin: 0 6px;
@@ -6861,4 +6869,16 @@ a.pr-popup-account:hover {
 .pr-preview-ad-news-wrap .pr-preview-ad-toggle,
 .pr-preview-ad-news-wrap .pr-preview-ad-news-toggle {
   z-index: 2;
+}
+
+.js-fiat-hosted-frame {
+  width: 100%;
+  height: 65vh;
+  min-height: 420px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: #fff;
+}
+.js-fiat-payment-frame {
+  margin-top: 16px;
 }
