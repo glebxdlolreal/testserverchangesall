@@ -3232,40 +3232,6 @@ var Account = {
     Aj.apiRequest('incrStarsBudget', params, onSuccess);
     return false;
   },
-  initMigratePopup: function() {
-    var cont = Aj.layer;
-    Aj.onLayerLoad(function(layerState) {
-      layerState.$form = $('.js-migrate-form', cont);
-      layerState.$form.on('submit', Account.eSubmitMigratePopupForm);
-      cont.on('click.curLayer', '.js-migrate-form .submit-form-btn', Account.eSubmitMigratePopupForm);
-    });
-    Aj.onLayerUnload(function(layerState) {
-      layerState.$form.off('submit', Account.eSubmitMigratePopupForm);
-      cont.off('click.curLayer', '.js-migrate-form .submit-form-btn', Account.eSubmitMigratePopupForm);
-    });
-  },
-  eSubmitMigratePopupForm: function(e) {
-    e.preventDefault();
-    var $form = Aj.layerState.$form;
-    if ($form.data('disabled')) {
-      return false;
-    }
-    $form.data('disabled', true);
-    Aj.apiRequest('migrateTonAccount', {
-      owner_id: $form.field('owner_id').value(),
-      confirm_hash: $form.field('confirm_hash').value()
-    }, function(result) {
-      $form.data('disabled', false);
-      if (result.error) {
-        return showAlert(result.error);
-      }
-      closePopup(Aj.layer);
-      if (result.redirect_to) {
-        Aj.location(result.redirect_to);
-      }
-    });
-    return false;
-  },
   initAddFiatPopup: function() {
     var cont = Aj.layer;
     Aj.onLayerLoad(function(layerState) {
