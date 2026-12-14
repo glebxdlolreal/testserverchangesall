@@ -3269,6 +3269,8 @@ var Account = {
   initAddFiatPopup: function() {
     var cont = Aj.layer;
     Aj.onLayerLoad(function(layerState) {
+      layerState.$fiatForm = $('.js-fiat-payment-form', cont);
+      Ads.formInit(layerState.$fiatForm);
       var payment = layerState.fiatPayment = {
         busy: false,
         stopped: false,
@@ -3281,7 +3283,7 @@ var Account = {
         attemptId: '',
         verificationFinished: false,
         status: '',
-        ownerId: $('.js-fiat-payment-form', cont).field('owner_id').value()
+        ownerId: layerState.$fiatForm.field('owner_id').value()
       };
       cont.on('submit.curLayer', '.js-fiat-payment-form', Account.eFiatCreateOrder);
       cont.on('click.curLayer', '.js-fiat-create', Account.eFiatCreateOrder);
@@ -3312,6 +3314,7 @@ var Account = {
       clearTimeout(payment.timer);
       window.removeEventListener('message', payment.messageListener);
       if (payment.frame) payment.frame.remove();
+      Ads.formDestroy(layerState.$fiatForm);
       cont.off('submit.curLayer', '.js-fiat-payment-form', Account.eFiatCreateOrder);
       cont.off('click.curLayer', '.js-fiat-create', Account.eFiatCreateOrder);
     });
@@ -3563,8 +3566,8 @@ var Account = {
     e.preventDefault();
     var payment = Aj.layerState.fiatPayment;
     var form = $('.js-fiat-payment-form', Aj.layer);
-    var amount = Number(form.field('amount_usd').value());
-    if (!isFinite(amount) || amount < 0.1 || amount > 10000) {
+    var amount = Ads.amountFieldValue(form, 'amount_usd');
+    if (amount === false || amount < 0.1 || amount > 10000) {
       Account.fiatText('Enter an amount between 0.10 and 10000.00 USD.');
       return false;
     }
