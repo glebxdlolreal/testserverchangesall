@@ -3281,7 +3281,8 @@ var Account = {
         attemptId: '',
         verificationFinished: false,
         status: '',
-        ownerId: $('.js-fiat-payment-form', cont).field('owner_id').value()
+        ownerId: $('.js-fiat-payment-form', cont).field('owner_id').value(),
+        creditCurrency: $('.js-fiat-payment-form', cont).attr('data-currency')
       };
       cont.on('submit.curLayer', '.js-fiat-payment-form', Account.eFiatCreateOrder);
       cont.on('click.curLayer', '.js-fiat-create', Account.eFiatCreateOrder);
@@ -3361,6 +3362,9 @@ var Account = {
     payment.orderId = result.order_id;
     payment.attemptId = result.attempt_id || payment.attemptId;
     payment.status = result.status;
+    if (typeof result.credit_currency !== 'undefined') {
+      payment.creditCurrency = result.credit_currency;
+    }
     if (result.status !== 'verification_required') {
       payment.verificationFinished = false;
     }
@@ -3389,7 +3393,7 @@ var Account = {
       Account.fiatText('Payment was not completed. You can retry with the same locked amount.');
       Account.fiatRetry();
     } else if (result.status === 'credited') {
-      Account.fiatText('Payment completed. Gram has been credited to your balance.');
+      Account.fiatText(payment.creditCurrency == 3 ? 'Payment completed. USD has been credited to your balance.' : 'Payment completed. Gram has been credited to your balance.');
       Account.fiatCloseFrame();
       $('.js-header_owner_budget').html(result.header_owner_budget);
       $('.js-owner_budget').html(result.owner_budget);
