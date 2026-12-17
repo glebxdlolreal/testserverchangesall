@@ -456,10 +456,9 @@ window.Premium3D = window.Premium3D || (function() {
     };
   }
 
-  var BEHIND = '#8878ff';
-  var GRADIENT = { star: '#e46ace #6b93ff', golden: '#fec846 #ec920a' };
-  var LIGHT_STAR = { gradient: '#476ad3 #b740a4', rest: 0.1, turn: 2.2, glint: '#bfdeff', behind: '#6f5ce0', page: 0.1 };
-  var ACCENT = { star: '#6f5ce0', golden: '#f9b004' };
+  var GRADIENT = { star: '#a767ff #55a5ff', golden: '#fec846 #ec920a' };
+  var LIGHT_STAR = { gradient: '#3d8bff #6b4dff', rest: 0.1, turn: 2.2, glint: '#bfdeff', behind: '#5c48ff', page: 0.1 };
+  var ACCENT = { star: '#5c48ff', golden: '#f9b004' };
 
   var MOVE_S = 0.15;
   var MOVE_FROM = 10;
@@ -683,7 +682,7 @@ window.Premium3D = window.Premium3D || (function() {
         var ctx = background.getContext('2d');
         var dark = luminance(hex) < 0.5;
         var light = !dark && kind === 'star';
-        ctx.fillStyle = light ? mixHex(LIGHT_STAR.behind, hex, LIGHT_STAR.page) : mixHex(BEHIND, hex, 0.5);
+        ctx.fillStyle = light ? mixHex(LIGHT_STAR.behind, hex, LIGHT_STAR.page) : mixHex('#a767ff', hex, 0.5);
         ctx.fillRect(0, 0, 50, 50);
         gl.uniform1i(u('night'), dark ? 1 : 0);
         var gradient = light ? LIGHT_STAR.gradient : GRADIENT[kind];
@@ -771,154 +770,6 @@ window.Premium3D = window.Premium3D || (function() {
 
   function webApp() {
     return window.Telegram && window.Telegram.WebApp;
-  }
-
-  var STAR_LEAN = true;
-  var LEAN_MS = 40;
-  var LEAN_REST_S = 4;
-
-  var LEAN_CAP_S = 0.1;
-  var LEAN_G = 0.2;
-
-  var LEAN_GRACE_MS = 500;
-
-  var leanReaders = [];
-  var leanAllowed = null;
-  var leanOn = false;
-  var leanTimer = 0;
-  var leanBound = false;
-
-  var lean = { x: 0, y: 0, rest: null, at: 0, can: leanCan, want: leanWant };
-
-  function leanCount(beta, gamma, angle) {
-    var x = Math.cos(beta) * Math.sin(gamma);
-    var y = -Math.sin(beta);
-    var c = Math.cos(angle);
-    var s = Math.sin(angle);
-    return [x * c - y * s, x * s + y * c];
-  }
-
-  function leanSample(state, beta, gamma, angle, now) {
-    var pose = leanCount(beta, gamma, angle);
-    if (!state.rest) {
-      state.rest = pose.slice();
-    } else {
-      var settle = 1 - Math.exp(-Math.min(Math.max(now - state.at, 0) / 1000, LEAN_CAP_S) / LEAN_REST_S);
-      state.rest[0] += (pose[0] - state.rest[0]) * settle;
-      state.rest[1] += (pose[1] - state.rest[1]) * settle;
-    }
-    state.at = now;
-    state.x = pose[0] - state.rest[0];
-    state.y = pose[1] - state.rest[1];
-  }
-
-  function screenAngle() {
-    var turn = window.screen && window.screen.orientation ? window.screen.orientation.angle : window.orientation;
-    return (typeof turn === 'number' ? turn : 0) * Math.PI / 180;
-  }
-
-  function leanCan() {
-    if (leanAllowed === null) {
-      var app = webApp();
-      leanAllowed = !!app && !!app.DeviceOrientation && (app.platform === 'ios' || app.platform === 'android') &&
-        typeof app.isVersionAtLeast === 'function' && app.isVersionAtLeast('8.0');
-    }
-    return leanAllowed;
-  }
-
-  function leanWant(who, on) {
-    var at = leanReaders.indexOf(who);
-    if (on && at < 0 && leanCan()) {
-      leanReaders.push(who);
-      clearTimeout(leanTimer);
-      leanTimer = 0;
-      if (!leanOn) {
-        leanStart();
-      }
-    } else if (!on && at >= 0) {
-      leanReaders.splice(at, 1);
-      if (!leanReaders.length && leanOn) {
-        if (document.visibilityState === 'hidden' || !active || prefersReducedMotion()) {
-          leanStop();
-        } else {
-          leanTimer = setTimeout(leanStop, LEAN_GRACE_MS);
-        }
-      }
-    }
-  }
-
-  function leanStart() {
-    var app = webApp();
-    leanOn = true;
-    lean.rest = null;
-    app.onEvent('deviceOrientationChanged', leanRead);
-    app.onEvent('deviceOrientationFailed', leanFail);
-    app.DeviceOrientation.start({ refresh_rate: LEAN_MS }, function(started) {
-      if (!started) {
-        leanFail();
-      }
-    });
-    if (!leanBound) {
-      leanBound = true;
-      document.addEventListener('visibilitychange', leanHush);
-      window.addEventListener('pagehide', leanHide);
-      window.addEventListener('pageshow', leanShow);
-      app.onEvent('deactivated', leanHush);
-    }
-  }
-
-  function leanStop() {
-    var app = webApp();
-    clearTimeout(leanTimer);
-    leanTimer = 0;
-    leanOn = false;
-    app.offEvent('deviceOrientationChanged', leanRead);
-    app.offEvent('deviceOrientationFailed', leanFail);
-    app.DeviceOrientation.stop();
-    lean.x = lean.y = 0;
-    lean.rest = null;
-  }
-
-  function leanRead() {
-    var orientation = webApp().DeviceOrientation;
-    var beta = orientation.beta;
-    var gamma = orientation.gamma;
-    if (typeof beta === 'number' && typeof gamma === 'number' && isFinite(beta + gamma)) {
-      leanSample(lean, beta, gamma, screenAngle(), performance.now());
-    }
-  }
-
-  function leanFail() {
-    if (!leanAllowed) {
-      return;
-    }
-    var app = webApp();
-    leanAllowed = false;
-    leanOn = false;
-    clearTimeout(leanTimer);
-    leanTimer = 0;
-    app.offEvent('deviceOrientationChanged', leanRead);
-    app.offEvent('deviceOrientationFailed', leanFail);
-    lean.x = lean.y = 0;
-    lean.rest = null;
-  }
-
-  function leanHush() {
-    if (leanOn && !leanReaders.length) {
-      leanStop();
-    }
-  }
-
-  function leanHide() {
-    if (leanOn) {
-      leanStop();
-    }
-  }
-
-  function leanShow(event) {
-    if (event.persisted && !leanOn && leanReaders.length && leanCan()) {
-      leanStart();
-    }
   }
 
   function frameGate() {
@@ -1123,7 +974,6 @@ window.Premium3D = window.Premium3D || (function() {
       seen: typeof IntersectionObserver !== 'function',
       tilt: { x: 0, y: 0 },
       target: { x: 0, y: 0 },
-      leans: STAR_LEAN && lean.can(),
       press: null,
       drag: false,
       lx: 0,
@@ -1350,15 +1200,8 @@ window.Premium3D = window.Premium3D || (function() {
       instance.motion.scroll(instance.clockMs, pageTop);
       instance.motion.tick(instance.clockMs);
       var k = 1 - Math.exp(-dt / 200);
-      var goalX = instance.target.x;
-      var goalY = instance.target.y;
-
-      if (instance.leans) {
-        goalX = Math.max(-1, Math.min(1, goalX - lean.x / LEAN_G));
-        goalY = Math.max(-1, Math.min(1, goalY + lean.y / LEAN_G));
-      }
-      instance.tilt.x += (goalX - instance.tilt.x) * k;
-      instance.tilt.y += (goalY - instance.tilt.y) * k;
+      instance.tilt.x += (instance.target.x - instance.tilt.x) * k;
+      instance.tilt.y += (instance.target.y - instance.tilt.y) * k;
       f.angleX = instance.motion.angleX;
       f.angleY = instance.motion.angleY;
       f.angleX2 = instance.motion.angleX2;
@@ -1420,7 +1263,6 @@ window.Premium3D = window.Premium3D || (function() {
       cancelAnimationFrame(instance.raf);
       instance.raf = 0;
     }
-    lean.want(instance, instance.leans && !!instance.raf && !instance.dead);
     if (instance.dead) {
       if (instance.raf) {
         cancelAnimationFrame(instance.raf);
@@ -1456,7 +1298,6 @@ window.Premium3D = window.Premium3D || (function() {
   var PARK_MS = 2000;
 
   function release(instance) {
-    lean.want(instance, false);
     instance.dead = true;
     if (instance.canvas.parentNode) {
       instance.canvas.parentNode.removeChild(instance.canvas);
@@ -1474,7 +1315,6 @@ window.Premium3D = window.Premium3D || (function() {
       cancelAnimationFrame(instance.raf);
       instance.raf = 0;
     }
-    lean.want(instance, false);
 
     if (instance.press) {
       instance.onPointerUp({ type: 'pointercancel', pointerId: instance.press.pointerId });
@@ -1746,7 +1586,6 @@ window.Premium3D = window.Premium3D || (function() {
     destroy: destroy,
     note: note,
     leave: leave,
-    arrive: arrive,
-    lean: lean
+    arrive: arrive
   };
 })();

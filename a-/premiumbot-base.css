@@ -13,13 +13,8 @@ html {
   scrollbar-width: none;
 }
 
-html.platform-desktop {
-  scrollbar-width: thin;
-  scrollbar-gutter: stable;
-}
-
-html:not(.platform-desktop)::-webkit-scrollbar,
-html:not(.platform-desktop) body::-webkit-scrollbar {
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
   display: none;
 }
 
@@ -148,13 +143,6 @@ html {
 .screen > :is(:last-child, :has(+ .main-total)) > .section:not(:has(~ :not([hidden], .fx-ghost))),
 .screen > :is(:last-child, :has(+ .main-total)) > :not(:has(~ :not([hidden], .fx-ghost))) > .section:not(:has(~ :not([hidden], .fx-ghost))) {
   margin-bottom: 0;
-}
-
-@supports not selector(:has(*)) {
-  .screen > :is(:last-child, .pm-before-total) > .section:not(.pm-shown-after),
-  .screen > :is(:last-child, .pm-before-total) > :not(.pm-shown-after) > .section:not(.pm-shown-after) {
-    margin-bottom: 0;
-  }
 }
 
 .screen-banner:empty {
