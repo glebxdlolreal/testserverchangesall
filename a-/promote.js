@@ -636,17 +636,12 @@ var NewAd = {
       state.deviceField.on('ddchange.curPage', NewAd.onDeviceChange);
       state.placementRadio = state.$form.field('placement');
       state.placementRadio.fieldEl().on('change.curPage', NewAd.onPlacementChange);
-      state.countrySourceRadio = state.$form.field('country_source');
-      if (state.countrySourceRadio.length) {
-        state.countrySourceRadio.fieldEl().on('change.curPage', NewAd.onCountrySourceChange);
-      }
       state.confirmedCheckbox = state.$form.field('confirmed');
       state.confirmedCheckbox.on('change.curPage', NewAd.onConfirmedChange);
       state.similarChannelsPopup = $('.js-similar-channels-popup', cont);
       state.similarBotsPopup = $('.js-similar-bots-popup', cont);
       NewAd.updateAdMedia(state.mediaField);
       NewAd.updateAdPreview(state.$form, state.previewData);
-      NewAd.updateCountrySourceVisibility(state.$form);
       NewAd.updateAdTargetOverview();
       NewAd.cpmRecommendationCheck(state.$form);
       setTimeout(function() {
@@ -687,9 +682,6 @@ var NewAd = {
       state.onlyPoliticCheckbox.off('.curPage');
       state.activeRadio.fieldEl().off('.curPage');
       state.placementRadio.fieldEl().off('.curPage');
-      if (state.countrySourceRadio.length) {
-        state.countrySourceRadio.fieldEl().off('.curPage');
-      }
       state.useScheduleCheckbox.off('.curPage');
       state.deviceField.off('.curPage');
       for (var i = 0; i < state.selectList.length; i++) {
@@ -820,24 +812,6 @@ var NewAd = {
     NewAd.updateFieldsVisibility();
     NewAd.updateAdTargetOverview();
     NewAd.adPostCheck($form);
-  },
-  onCountrySourceChange: function() {
-    NewAd.updateCountrySourceVisibility(Aj.state.$form);
-    NewAd.updateAdTargetOverview();
-    NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
-  },
-  updateCountrySourceVisibility: function($form) {
-    var $countrySourceField = $form.field('country_source');
-    if (!$countrySourceField.length) {
-      return;
-    }
-    var is_phone = $countrySourceField.value() == 'phone';
-    var $locationsField = $form.field('locations');
-    if (is_phone &&
-        ($locationsField.data('value') || []).length) {
-      $locationsField.trigger('reset');
-    }
-    $('.js-field-locations-wrap', $form).toggleClass('shide', is_phone);
   },
   updateFieldsVisibility: function() {
     var $form = Aj.state.$form;
@@ -1070,9 +1044,6 @@ var NewAd = {
     if (target_type === 'users') {
       params.placement = $form.field('placement').value();
       params.device = $form.field('device').data('value');
-      if ($form.field('country_source').length) {
-        params.country_source = $form.field('country_source').value();
-      }
       var user_flags = ['intersect_topics', 'exclude_politic', 'only_politic', 'exclude_crypto', 'only_crypto'];
       for (var i = 0; i < user_flags.length; i++) {
         if ($form.field(user_flags[i]).prop('checked')) {
@@ -1081,7 +1052,7 @@ var NewAd = {
       }
     }
     var supported_fields = ['langs', 'topics', 'exclude_topics', 'channels', 'exclude_channels',
-      'countries', 'locations', 'exclude_countries', 'exclude_phone_countries', 'user_langs', 'user_topics', 'exclude_user_topics',
+      'countries', 'locations', 'user_langs', 'user_topics', 'exclude_user_topics',
       'user_chats', 'exclude_user_chats', 'audiences', 'exclude_audiences',
       'bots', 'search_queries', 'search_countries'];
     if (Aj.state.selectList) {
@@ -1265,7 +1236,6 @@ var NewAd = {
     }, function(result) {
       $formGroup.removeClass('field-loading');
       if (result.error) {
-        $fieldEl.data('prevval', '');
         Ads.showFieldError($fieldEl, result.error);
         return false;
       }
@@ -2214,24 +2184,12 @@ var NewAd = {
     });
     return $schedulePopup;
   },
-  hasSharedValue: function(values1, values2) {
-    values1 = values1 || [];
-    values2 = values2 || [];
-    for (var i = 0; i < values1.length; i++) {
-      if (values2.indexOf(values1[i]) !== -1) {
-        return true;
-      }
-    }
-    return false;
-  },
   isAudienceTargetOnly: function(len) {
     if (!len.locations &&
         !len.countries &&
         !len.user_langs &&
         !len.user_topics &&
         !len.exclude_user_topics &&
-        !len.exclude_countries &&
-        !len.exclude_phone_countries &&
         len.audiences > 0) {
       return true;
     }
@@ -2381,13 +2339,8 @@ var NewAd = {
         }
       }
     } else if (target_type == 'users') {
-      var country_source = Aj.state.$form.field('country_source').length
-        ? Aj.state.$form.field('country_source').value()
-        : 'ip';
-      if (!len.locations && !len.countries &&
-          !Aj.state.globalUserTargetAvailable &&
-          !(NewAd.isAudienceTargetOnly(len) &&
-            Aj.state.audienceTargetOnlyAvailable)) {
+      if (!len.locations && !len.countries && !(NewAd.isAudienceTargetOnly(len) &&
+         Aj.state.audienceTargetOnlyAvailable)) {
         overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_NOTHING') + '</div>';
       } else {
         var user_targets = [];
@@ -2395,25 +2348,7 @@ var NewAd = {
           user_targets.push(l('WEB_AD_TARGET_USER_LOCATIONS', lang_params));
         } else if (len.countries > 0) {
           lang_params.locations = lang_params.countries;
-          if (country_source == 'phone') {
-            user_targets.push(l('WEB_AD_TARGET_USER_PHONE_LOCATIONS', lang_params));
-          } else {
-            user_targets.push(l('WEB_AD_TARGET_USER_LOCATIONS', lang_params));
-          }
-        } else if (Aj.state.globalUserTargetAvailable) {
-          lang_params.locations = l('WEB_AD_TARGET_ALL_COUNTRIES');
           user_targets.push(l('WEB_AD_TARGET_USER_LOCATIONS', lang_params));
-        }
-        if (country_source == 'phone' &&
-            len.countries &&
-            len.exclude_phone_countries &&
-            NewAd.hasSharedValue(Aj.state.$form.field('countries').data('value'), Aj.state.$form.field('exclude_phone_countries').data('value'))) {
-          Ads.showFieldError(Aj.state.$form.field('countries'), l('ADS_ERROR_TARGET_COUNTRY_CONFLICT'));
-        } else if (country_source == 'ip' &&
-            len.countries &&
-            len.exclude_countries &&
-            NewAd.hasSharedValue(Aj.state.$form.field('countries').data('value'), Aj.state.$form.field('exclude_countries').data('value'))) {
-          Ads.showFieldError(Aj.state.$form.field('countries'), l('ADS_ERROR_TARGET_COUNTRY_CONFLICT'));
         }
         if (len.user_langs > 0) {
           user_targets.push(l('WEB_AD_TARGET_USER_LANGS', lang_params));
@@ -2453,12 +2388,6 @@ var NewAd = {
             lang_params.exclude_user_channels = lang_params.exclude_user_chats;
             overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_CHANNELS', lang_params) + '</div>';
           }
-        }
-        if (len.exclude_countries > 0) {
-          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_COUNTRIES', lang_params) + '</div>';
-        }
-        if (len.exclude_phone_countries > 0) {
-          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_PHONE_COUNTRIES', lang_params) + '</div>';
         }
         if (len.exclude_audiences > 0) {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_EXCLUDE_AUDIENCES', lang_params) + '</div>';
@@ -2517,7 +2446,6 @@ var NewAd = {
       $form.field('schedule_tz').value(),
       $form.field('target_type').value(),
       $form.field('placement').value(),
-      $form.field('country_source').length ? $form.field('country_source').value() : '',
       $form.field('device').data('value')
     ];
     if ($form.field('picture').prop('checked')) {
@@ -2594,9 +2522,6 @@ var NewAd = {
     var target_type = $form.field('target_type').value();
     var placement   = $form.field('placement').value();
     var device      = $form.field('device').data('value');
-    var country_source = $form.field('country_source').length
-      ? $form.field('country_source').value()
-      : '';
 
     if (!title.length) {
       $form.field('title').focus();
@@ -2638,10 +2563,6 @@ var NewAd = {
       placement: placement,
       device: device
     };
-    if (country_source &&
-        target_type == 'users') {
-      params.country_source = country_source;
-    }
     if (Ads.isUserpicCostAllowed($form) &&
         $form.field('picture').prop('checked')) {
       params.picture = 1;
@@ -2740,9 +2661,6 @@ var NewAd = {
     var target_type = $form.field('target_type').value();
     var placement   = $form.field('placement').value();
     var device      = $form.field('device').data('value');
-    var country_source = $form.field('country_source').length
-      ? $form.field('country_source').value()
-      : '';
 
     var curFormData = NewAd.getFormData($form);
     if (Aj.state.initFormData == curFormData) {
@@ -2768,10 +2686,6 @@ var NewAd = {
       placement: placement,
       device: device
     };
-    if (country_source &&
-        target_type == 'users') {
-      params.country_source = country_source;
-    }
     if (Ads.isUserpicCostAllowed($form) &&
         $form.field('picture').prop('checked')) {
       params.picture = 1;
@@ -2838,10 +2752,6 @@ var NewAd = {
     $form.field('daily_budget').value('');
     $form.field('active').value('1');
     $form.field('placement').value('channel_post');
-    if ($form.field('country_source').length) {
-      $form.field('country_source').value('ip');
-      NewAd.updateCountrySourceVisibility($form);
-    }
     $form.field('ad_activate_date').trigger('selectval', ['']);
     $form.field('ad_activate_time').trigger('selectval', ['']);
     $form.field('ad_deactivate_date').trigger('selectval', ['']);
@@ -3321,47 +3231,12 @@ var Account = {
     Aj.apiRequest('incrStarsBudget', params, onSuccess);
     return false;
   },
-  initMigratePopup: function() {
-    var cont = Aj.layer;
-    Aj.onLayerLoad(function(layerState) {
-      layerState.$form = $('.js-migrate-form', cont);
-      layerState.$form.on('submit', Account.eSubmitMigratePopupForm);
-      cont.on('click.curLayer', '.js-migrate-form .submit-form-btn', Account.eSubmitMigratePopupForm);
-    });
-    Aj.onLayerUnload(function(layerState) {
-      layerState.$form.off('submit', Account.eSubmitMigratePopupForm);
-      cont.off('click.curLayer', '.js-migrate-form .submit-form-btn', Account.eSubmitMigratePopupForm);
-    });
-  },
-  eSubmitMigratePopupForm: function(e) {
-    e.preventDefault();
-    var $form = Aj.layerState.$form;
-    if ($form.data('disabled')) {
-      return false;
-    }
-    $form.data('disabled', true);
-    Aj.apiRequest('migrateTonAccount', {
-      owner_id: $form.field('owner_id').value(),
-      confirm_hash: $form.field('confirm_hash').value()
-    }, function(result) {
-      $form.data('disabled', false);
-      if (result.error) {
-        return showAlert(result.error);
-      }
-      closePopup(Aj.layer);
-      if (result.redirect_to) {
-        Aj.location(result.redirect_to);
-      }
-    });
-    return false;
-  },
   initAddFiatPopup: function() {
     var cont = Aj.layer;
     Aj.onLayerLoad(function(layerState) {
       var payment = layerState.fiatPayment = {
         busy: false,
         stopped: false,
-        requestGeneration: 0,
         timer: false,
         methods: [],
         frame: false,
@@ -3369,11 +3244,9 @@ var Account = {
         messageListener: false,
         orderId: '',
         attemptId: '',
-        restoredAttemptId: '',
         verificationFinished: false,
         status: '',
-        ownerId: $('.js-fiat-payment-form', cont).field('owner_id').value(),
-        creditCurrency: $('.js-fiat-payment-form', cont).attr('data-currency')
+        ownerId: $('.js-fiat-payment-form', cont).field('owner_id').value()
       };
       cont.on('submit.curLayer', '.js-fiat-payment-form', Account.eFiatCreateOrder);
       cont.on('click.curLayer', '.js-fiat-create', Account.eFiatCreateOrder);
@@ -3381,8 +3254,6 @@ var Account = {
         Account.fiatOpenMethod($(this).attr('data-method'));
         return false;
       });
-      $('<div class="js-fiat-payment-recovery" hidden>Having trouble with this payment? <a href="#" class="js-fiat-payment-method" data-method="new_payment">Start a new payment</a></div>')
-        .insertBefore($('.js-fiat-payment-frame', cont));
       payment.messageListener = function(event) {
         Account.fiatHostedMessage(event);
       };
@@ -3392,7 +3263,6 @@ var Account = {
         if (saved && saved.orderId && saved.attemptId) {
           payment.orderId = saved.orderId;
           payment.attemptId = saved.attemptId;
-          payment.restoredAttemptId = saved.attemptId;
           payment.verificationFinished = !!saved.verificationFinished;
           $('.js-fiat-payment-form', cont).hide();
           $('.js-fiat-payment-flow', cont).prop('hidden', false);
@@ -3428,11 +3298,10 @@ var Account = {
   fiatApi: function(method, params, onSuccess) {
     var payment = Aj.layerState.fiatPayment;
     if (!payment || payment.stopped || payment.busy) return;
-    var requestGeneration = payment.requestGeneration;
     payment.busy = true;
     Aj.apiRequest(method, params, function(result) {
-      if (payment.stopped || payment.requestGeneration !== requestGeneration) return;
       payment.busy = false;
+      if (payment.stopped) return;
       if (result.error && !result.ok) {
         Account.fiatText('Something went wrong. Please try again.');
         Account.fiatFlushHostedCredentials();
@@ -3457,9 +3326,6 @@ var Account = {
     payment.orderId = result.order_id;
     payment.attemptId = result.attempt_id || payment.attemptId;
     payment.status = result.status;
-    if (typeof result.credit_currency !== 'undefined') {
-      payment.creditCurrency = result.credit_currency;
-    }
     if (result.status !== 'verification_required') {
       payment.verificationFinished = false;
     }
@@ -3488,7 +3354,7 @@ var Account = {
       Account.fiatText('Payment was not completed. You can retry with the same locked amount.');
       Account.fiatRetry();
     } else if (result.status === 'credited') {
-      Account.fiatText(payment.creditCurrency == 3 ? 'Payment completed. USD has been credited to your balance.' : 'Payment completed. Gram has been credited to your balance.');
+      Account.fiatText('Payment completed. Gram has been credited to your balance.');
       Account.fiatCloseFrame();
       $('.js-header_owner_budget').html(result.header_owner_budget);
       $('.js-owner_budget').html(result.owner_budget);
@@ -3502,11 +3368,6 @@ var Account = {
       Account.fiatText('Payment is being confirmed. You can close this window and return later.', true);
       Account.fiatPoll();
     }
-    var showRecovery = payment.restoredAttemptId &&
-      payment.restoredAttemptId === payment.attemptId &&
-      result.status === 'verification_required' &&
-      !payment.verificationFinished;
-    $('.js-fiat-payment-recovery', Aj.layer).prop('hidden', !showRecovery);
     if (result.error) {
       Account.fiatText('Something went wrong. Please try again.');
     }
@@ -3532,25 +3393,11 @@ var Account = {
   },
   fiatOpenMethod: function(key) {
     var payment = Aj.layerState.fiatPayment;
-    if (key === 'new_payment') {
-      showConfirm('Starting a new payment does not cancel the current one. If the current payment completes later, its amount will also be credited.', function() {
-        Account.fiatOpenMethod('new_order');
-      }, 'Start new payment', false, 'Keep current payment');
-      return;
-    }
+    if (payment.busy) return;
     if (key === 'new_order') {
-      payment.requestGeneration++;
-      payment.busy = false;
-      clearTimeout(payment.timer);
-      payment.timer = false;
       payment.orderId = '';
       payment.attemptId = '';
-      payment.restoredAttemptId = '';
-      payment.verificationFinished = false;
-      payment.status = '';
-      payment.methods = [];
       Account.fiatCloseFrame();
-      Account.fiatText('');
       $('.js-fiat-payment-methods', Aj.layer).empty();
       $('.js-fiat-payment-flow', Aj.layer).prop('hidden', true);
       $('.js-fiat-payment-form', Aj.layer).show();
@@ -3559,7 +3406,6 @@ var Account = {
       } catch (e) {}
       return;
     }
-    if (payment.busy) return;
     if (key === 'retry') {
       Account.fiatApi('createPaymentAttempt', {
         order_id: payment.orderId,
@@ -3630,7 +3476,6 @@ var Account = {
       if (payment.status !== 'verification_required' || typeof raw.eventData.path_full !== 'string' || raw.eventData.path_full.charAt(0) !== '/') return;
       payment.verificationFinished = true;
       Account.fiatSave();
-      $('.js-fiat-payment-recovery', Aj.layer).prop('hidden', true);
       Account.fiatCloseFrame();
       Account.fiatText('Payment is being confirmed. You can close this window and return later.', true);
       Account.fiatStatus();
