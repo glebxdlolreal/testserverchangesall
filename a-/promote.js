@@ -636,9 +636,9 @@ var NewAd = {
       state.deviceField.on('ddchange.curPage', NewAd.onDeviceChange);
       state.placementRadio = state.$form.field('placement');
       state.placementRadio.fieldEl().on('change.curPage', NewAd.onPlacementChange);
-      state.countrySourceRadio = state.$form.field('country_source');
-      if (state.countrySourceRadio.length) {
-        state.countrySourceRadio.fieldEl().on('change.curPage', NewAd.onCountrySourceChange);
+      state.usePhoneCountryCheckbox = state.$form.field('use_phone_country');
+      if (state.usePhoneCountryCheckbox.length) {
+        state.usePhoneCountryCheckbox.on('change.curPage', NewAd.onUsePhoneCountryChange);
       }
       state.confirmedCheckbox = state.$form.field('confirmed');
       state.confirmedCheckbox.on('change.curPage', NewAd.onConfirmedChange);
@@ -646,7 +646,7 @@ var NewAd = {
       state.similarBotsPopup = $('.js-similar-bots-popup', cont);
       NewAd.updateAdMedia(state.mediaField);
       NewAd.updateAdPreview(state.$form, state.previewData);
-      NewAd.updateCountrySourceVisibility(state.$form);
+      NewAd.updatePhoneCountryVisibility(state.$form, false);
       NewAd.updateAdTargetOverview();
       NewAd.cpmRecommendationCheck(state.$form);
       setTimeout(function() {
@@ -687,8 +687,8 @@ var NewAd = {
       state.onlyPoliticCheckbox.off('.curPage');
       state.activeRadio.fieldEl().off('.curPage');
       state.placementRadio.fieldEl().off('.curPage');
-      if (state.countrySourceRadio.length) {
-        state.countrySourceRadio.fieldEl().off('.curPage');
+      if (state.usePhoneCountryCheckbox.length) {
+        state.usePhoneCountryCheckbox.off('.curPage');
       }
       state.useScheduleCheckbox.off('.curPage');
       state.deviceField.off('.curPage');
@@ -821,23 +821,35 @@ var NewAd = {
     NewAd.updateAdTargetOverview();
     NewAd.adPostCheck($form);
   },
-  onCountrySourceChange: function() {
-    NewAd.updateCountrySourceVisibility(Aj.state.$form);
+  onUsePhoneCountryChange: function() {
+    NewAd.updatePhoneCountryVisibility(Aj.state.$form, true);
     NewAd.updateAdTargetOverview();
     NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
   },
-  updateCountrySourceVisibility: function($form) {
-    var $countrySourceField = $form.field('country_source');
-    if (!$countrySourceField.length) {
+  countrySourceValue: function($form) {
+    var $usePhoneCountryField = $form.field('use_phone_country');
+    if (!$usePhoneCountryField.length) {
+      return '';
+    }
+    return $usePhoneCountryField.prop('checked') ? 'phone' : 'ip';
+  },
+  updatePhoneCountryVisibility: function($form, animate) {
+    var $usePhoneCountryField = $form.field('use_phone_country');
+    if (!$usePhoneCountryField.length) {
       return;
     }
-    var is_phone = $countrySourceField.value() == 'phone';
+    var is_phone = $usePhoneCountryField.prop('checked');
     var $locationsField = $form.field('locations');
     if (is_phone &&
         ($locationsField.data('value') || []).length) {
       $locationsField.trigger('reset');
     }
-    $('.js-field-locations-wrap', $form).toggleClass('shide', is_phone);
+    var $locationsWrap = $('.js-field-locations-wrap', $form);
+    if (animate) {
+      $locationsWrap.slideToggle(!is_phone);
+    } else {
+      $locationsWrap.toggleClass('shide', is_phone);
+    }
   },
   updateFieldsVisibility: function() {
     var $form = Aj.state.$form;
@@ -1070,8 +1082,8 @@ var NewAd = {
     if (target_type === 'users') {
       params.placement = $form.field('placement').value();
       params.device = $form.field('device').data('value');
-      if ($form.field('country_source').length) {
-        params.country_source = $form.field('country_source').value();
+      if (NewAd.countrySourceValue($form)) {
+        params.country_source = NewAd.countrySourceValue($form);
       }
       var user_flags = ['intersect_topics', 'exclude_politic', 'only_politic', 'exclude_crypto', 'only_crypto'];
       for (var i = 0; i < user_flags.length; i++) {
@@ -1081,8 +1093,8 @@ var NewAd = {
       }
     }
     var supported_fields = ['langs', 'topics', 'exclude_topics', 'channels', 'exclude_channels',
-      'countries', 'locations', 'exclude_countries', 'exclude_phone_countries', 'user_langs', 'user_topics', 'exclude_user_topics',
-      'user_chats', 'exclude_user_chats', 'audiences', 'exclude_audiences',
+      'countries', 'locations', 'user_langs', 'user_topics', 'user_chats', 'audiences',
+      'exclude_countries', 'exclude_phone_countries', 'exclude_user_topics', 'exclude_user_chats', 'exclude_audiences',
       'bots', 'search_queries', 'search_countries'];
     if (Aj.state.selectList) {
       for (var i = 0; i < Aj.state.selectList.length; i++) {
@@ -2381,9 +2393,7 @@ var NewAd = {
         }
       }
     } else if (target_type == 'users') {
-      var country_source = Aj.state.$form.field('country_source').length
-        ? Aj.state.$form.field('country_source').value()
-        : 'ip';
+      var country_source = NewAd.countrySourceValue(Aj.state.$form) || 'ip';
       if (!len.locations && !len.countries &&
           !Aj.state.globalUserTargetAvailable &&
           !(NewAd.isAudienceTargetOnly(len) &&
@@ -2443,6 +2453,12 @@ var NewAd = {
         } else {
           overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_USERS', {target: user_targets}) + '</div>';
         }
+        if (len.exclude_countries > 0) {
+          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_COUNTRIES', lang_params) + '</div>';
+        }
+        if (len.exclude_phone_countries > 0) {
+          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_PHONE_COUNTRIES', lang_params) + '</div>';
+        }
         if (len.exclude_user_topics > 0) {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_TOPICS', lang_params) + '</div>';
         }
@@ -2453,12 +2469,6 @@ var NewAd = {
             lang_params.exclude_user_channels = lang_params.exclude_user_chats;
             overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_CHANNELS', lang_params) + '</div>';
           }
-        }
-        if (len.exclude_countries > 0) {
-          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_COUNTRIES', lang_params) + '</div>';
-        }
-        if (len.exclude_phone_countries > 0) {
-          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_USER_EXCLUDE_PHONE_COUNTRIES', lang_params) + '</div>';
         }
         if (len.exclude_audiences > 0) {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_EXCLUDE_AUDIENCES', lang_params) + '</div>';
@@ -2517,7 +2527,7 @@ var NewAd = {
       $form.field('schedule_tz').value(),
       $form.field('target_type').value(),
       $form.field('placement').value(),
-      $form.field('country_source').length ? $form.field('country_source').value() : '',
+      NewAd.countrySourceValue($form),
       $form.field('device').data('value')
     ];
     if ($form.field('picture').prop('checked')) {
@@ -2594,9 +2604,7 @@ var NewAd = {
     var target_type = $form.field('target_type').value();
     var placement   = $form.field('placement').value();
     var device      = $form.field('device').data('value');
-    var country_source = $form.field('country_source').length
-      ? $form.field('country_source').value()
-      : '';
+    var country_source = NewAd.countrySourceValue($form);
 
     if (!title.length) {
       $form.field('title').focus();
@@ -2740,9 +2748,7 @@ var NewAd = {
     var target_type = $form.field('target_type').value();
     var placement   = $form.field('placement').value();
     var device      = $form.field('device').data('value');
-    var country_source = $form.field('country_source').length
-      ? $form.field('country_source').value()
-      : '';
+    var country_source = NewAd.countrySourceValue($form);
 
     var curFormData = NewAd.getFormData($form);
     if (Aj.state.initFormData == curFormData) {
