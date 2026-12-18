@@ -838,11 +838,6 @@ var NewAd = {
     var is_phone = $usePhoneCountryField.length && $usePhoneCountryField.prop('checked');
     var country_values = $form.field('countries').data('value') || [];
     var visible = !is_phone && country_values.length > 0;
-    var $locationsField = $form.field('locations');
-    if (!visible &&
-        ($locationsField.data('value') || []).length) {
-      $locationsField.trigger('reset');
-    }
     var $locationsWrap = $('.js-field-locations-wrap', $form);
     if (animate) {
       $locationsWrap.slideToggle(visible);
@@ -2387,14 +2382,15 @@ var NewAd = {
       }
     } else if (target_type == 'users') {
       var use_phone_country = NewAd.usePhoneCountryValue(Aj.state.$form) === true;
-      if (!len.locations && !len.countries &&
+      var len_locations = use_phone_country ? 0 : len.locations;
+      if (!len_locations && !len.countries &&
           !Aj.state.globalUserTargetAvailable &&
           !(NewAd.isAudienceTargetOnly(len) &&
             Aj.state.audienceTargetOnlyAvailable)) {
         overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_NOTHING') + '</div>';
       } else {
         var user_targets = [];
-        if (len.locations > 0) {
+        if (len_locations > 0) {
           user_targets.push(l('WEB_AD_TARGET_USER_LOCATIONS', lang_params));
         } else if (len.countries > 0) {
           lang_params.locations = lang_params.countries;
