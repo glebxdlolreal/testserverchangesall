@@ -2844,9 +2844,9 @@ var NewAd = {
     $form.field('daily_budget').value('');
     $form.field('active').value('1');
     $form.field('placement').value('channel_post');
-    if ($form.field('country_source').length) {
-      $form.field('country_source').value('ip');
-      NewAd.updateCountrySourceVisibility($form);
+    if ($form.field('use_phone_country').length) {
+      $form.field('use_phone_country').prop('checked', false);
+      NewAd.updatePhoneCountryVisibility($form, false);
     }
     $form.field('ad_activate_date').trigger('selectval', ['']);
     $form.field('ad_activate_time').trigger('selectval', ['']);
