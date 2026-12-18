@@ -2229,16 +2229,6 @@ var NewAd = {
     });
     return $schedulePopup;
   },
-  hasSharedValue: function(values1, values2) {
-    values1 = values1 || [];
-    values2 = values2 || [];
-    for (var i = 0; i < values1.length; i++) {
-      if (values2.indexOf(values1[i]) !== -1) {
-        return true;
-      }
-    }
-    return false;
-  },
   isAudienceTargetOnly: function(len) {
     if (!len.locations &&
         !len.countries &&
@@ -2413,17 +2403,6 @@ var NewAd = {
           } else {
             user_targets.push(l('WEB_AD_TARGET_USER_LOCATIONS', lang_params));
           }
-        }
-        if (use_phone_country &&
-            len.countries &&
-            len.exclude_phone_countries &&
-            NewAd.hasSharedValue(Aj.state.$form.field('countries').data('value'), Aj.state.$form.field('exclude_phone_countries').data('value'))) {
-          Ads.showFieldError(Aj.state.$form.field('countries'), l('ADS_ERROR_TARGET_COUNTRY_CONFLICT'));
-        } else if (!use_phone_country &&
-            len.countries &&
-            len.exclude_countries &&
-            NewAd.hasSharedValue(Aj.state.$form.field('countries').data('value'), Aj.state.$form.field('exclude_countries').data('value'))) {
-          Ads.showFieldError(Aj.state.$form.field('countries'), l('ADS_ERROR_TARGET_COUNTRY_CONFLICT'));
         }
         if (len.user_langs > 0) {
           user_targets.push(l('WEB_AD_TARGET_USER_LANGS', lang_params));
