@@ -2355,12 +2355,12 @@ var NewAd = {
         } else if (len.topics) {
           Ads.showFieldError(Aj.state.$form.field('topics'), l('ADS_ERROR_TOPIC_AND_CHANNEL_NOT_ALLOWED'));
         }
-      } else if (!len.langs && len.topics) {
+      } else if (!len.langs && len.topics && !Aj.state.anyLanguageAvailable) {
         Ads.showFieldError(Aj.state.$form.field('langs'), l('ADS_ERROR_LANGUAGE_REQUIRED'));
       }
       if (!len.langs && !len.topics && !len.channels ||
           (len.langs || len.topics) && len.channels ||
-          !len.langs && len.topics) {
+          !len.langs && len.topics && !Aj.state.anyLanguageAvailable) {
         overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_NOTHING') + '</div>';
       } else {
         if (len.langs > 0) {
@@ -2369,9 +2369,14 @@ var NewAd = {
           } else {
             overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_LANGS', lang_params) + '</div>';
           }
+        } else if (len.topics > 0) {
+          overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_TOPICS_ANY_LANGUAGE', lang_params) + '</div>';
         }
         if (len.channels > 0) {
           overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_CHANNELS', lang_params) + '</div>';
+        }
+        if (len.exclude_langs > 0) {
+          overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_EXCLUDE_LANGS', lang_params) + '</div>';
         }
         if (len.exclude_topics > 0) {
           overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_EXCLUDE_TOPICS', lang_params) + '</div>';
