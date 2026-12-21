@@ -952,7 +952,6 @@ window.PremiumFx = window.PremiumFx || (function() {
         running[i].cancel();
       }
     }
-    endPrices();
   }
 
   function mountEntrance(root) {
@@ -1163,18 +1162,17 @@ window.PremiumFx = window.PremiumFx || (function() {
   }
 
   var EASE_IN_OUT = 'cubic-bezier(0.65, 0, 0.35, 1)';
-  var PATH_MS = 4000;
-
-  var GLINT_MS = 1000;
-  var RING_GLINT = 70;
+  var PATH_MS = 5000;
 
   var PATH_CLEAR_MS = 800;
   var path = null;
 
-  function pathLayer(host, name) {
+  function pathLayer(host, name, count) {
     var layer = document.createElement('i');
     layer.className = name;
-    layer.appendChild(document.createElement('i'));
+    for (var i = 0; i < (count || 1); i++) {
+      layer.appendChild(document.createElement('i'));
+    }
     host.appendChild(layer);
     return layer;
   }
@@ -1204,9 +1202,6 @@ window.PremiumFx = window.PremiumFx || (function() {
 
       var at = was ? was.currentTime : null;
       var ring = pathLayer(fill, 'fx-ring');
-      var glint = document.createElement('span');
-      glint.className = 'fx-ring-glint';
-      ring.appendChild(glint);
       fill.classList.add('has-flow');
       var now = typeof ring.getAnimations === 'function' ? ring.getAnimations() : [];
       for (var k = 0; k < now.length; k++) {
@@ -1248,69 +1243,138 @@ window.PremiumFx = window.PremiumFx || (function() {
     path.lights.push(animation);
   }
 
-  var OUT_MS = 300;
+  var COMET_OUT_MS = 300;
 
   function onPathChange() {
     if (!path || !path.tile || !path.lights.length || path.tile.querySelector('.cell-input:checked')) {
       return;
     }
     var lights = path.lights;
-    var glint = path.glint;
+    var layer = path.comet;
     path.lights = [];
     var drop = function() {
       for (var i = 0; i < lights.length; i++) {
         lights[i].cancel();
       }
     };
+    if (!layer || typeof layer.animate !== 'function') {
+      drop();
+      return;
+    }
 
-    var from = getComputedStyle(glint).opacity;
+    var glint = path.glint;
+    var layerFrom = getComputedStyle(layer).opacity;
+    var glintFrom = glint && getComputedStyle(glint).opacity;
     for (var i = 0; i < lights.length; i++) {
       var effect = lights[i].effect;
-      if (effect && effect.target === glint && 'opacity' in effect.getKeyframes()[0]) {
+      if (effect && (effect.target === layer || effect.target === glint) && 'opacity' in effect.getKeyframes()[0]) {
         lights[i].cancel();
       }
     }
-    var dim = glint.animate([{opacity: from}, {opacity: 0}], {duration: OUT_MS, easing: EASE_IN_OUT, fill: 'forwards'});
-    lights.push(dim);
-    path.live.push(dim);
-    dim.onfinish = drop;
-  }
-
-  function packRing(tile) {
-    var ring = document.createElement('i');
-    ring.className = 'fx-ring';
-    var glint = document.createElement('span');
-    glint.className = 'fx-ring-glint';
-    ring.appendChild(glint);
-    tile.insertBefore(ring, tile.querySelector('.plan-tab'));
-    return ring;
-  }
-
-  function runGlints(box, delay) {
-    var back = getComputedStyle(path.tile).direction === 'rtl';
-    var ring = path.ringGlint;
-    if (ring && ring.offsetParent) {
-      var out = 'translateX(' + -RING_GLINT + 'px)';
-      var across = 'translateX(' + box.width + 'px)';
-      path.live.push(ring.animate([{transform: back ? across : out}, {transform: back ? out : across}], {delay: delay, duration: GLINT_MS, easing: 'linear'}));
-    }
-    var glint = path.glint;
+    var fade = layer.animate([{opacity: layerFrom}, {opacity: 0}], {duration: COMET_OUT_MS, easing: EASE_IN_OUT, fill: 'forwards'});
+    lights.push(fade);
+    path.live.push(fade);
     if (glint) {
+      var dim = glint.animate([{opacity: glintFrom}, {opacity: 0}], {duration: COMET_OUT_MS, easing: EASE_IN_OUT, fill: 'forwards'});
+      lights.push(dim);
+      path.live.push(dim);
+    }
+    fade.onfinish = drop;
+  }
+
+  var COMET_MS = 1500;
+
+  var COMET_HOME = 0.86;
+
+  var COMET_TAIL = 200;
+  var COMET_LIT = 0.94;
+
+  var COMET_STROKES = 96;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function cometLayer(tile) {
+    if (!document.createElementNS) {
+      return null;
+    }
+    var layer = document.createElementNS(SVG_NS, 'svg');
+    layer.setAttribute('class', 'fx-comet');
+    layer.setAttribute('aria-hidden', 'true');
+
+    for (var i = 0; i <= COMET_STROKES; i++) {
+      layer.appendChild(document.createElementNS(SVG_NS, 'path'));
+    }
+    tile.insertBefore(layer, tile.querySelector('.plan-tab'));
+    return layer;
+  }
+
+  function runComet(box, delay) {
+    var spark = path.spark;
+    var layer = path.comet;
+    var strokes = layer ? layer.childNodes : [];
+    var back = getComputedStyle(path.tile).direction === 'rtl';
+    if (strokes.length && typeof strokes[0].getTotalLength === 'function') {
+      var w = box.width;
+      var h = box.height;
+      var r = parseFloat(getComputedStyle(path.tile).borderTopLeftRadius) || 16;
+      var x0 = spark ? spark.getBoundingClientRect().left + spark.offsetWidth / 2 - box.left : r;
+      var a = r - 1;
+      var arc = ' A' + a + ' ' + a + ' 0 0 ' + (back ? 1 : 0) + ' ';
+
+      var near = back ? w : 0;
+      var far = w - near;
+      var turn = back ? -1 : 1;
+      var line = 'M' + x0 + ' 1 H' + (near + turn * r) + arc + (near + turn) + ' ' + r + ' V' + (h - r) + arc + (near + turn * r) + ' ' + (h - 1) +
+        ' H' + (far - turn * r) + arc + (far - turn) + ' ' + (h - r) + ' V' + r + arc + (far - turn * r) + ' 1 H' + x0;
+      strokes[0].setAttribute('d', line);
+      var lap = strokes[0].getTotalLength();
+      if (lap > 0) {
+        var count = strokes.length - 1;
+        var tail = Math.min(COMET_TAIL, lap / 3);
+        var gap = lap * 2;
+
+        for (var i = 0; i < count; i++) {
+          strokes[i].setAttribute('d', line);
+          strokes[i].style.strokeDasharray = tail * Math.sqrt(1 - Math.sqrt((i + 0.5) / count)) + ' ' + gap;
+          strokes[i].style.strokeOpacity = COMET_LIT / (count - COMET_LIT * i);
+        }
+        strokes[count].setAttribute('d', line);
+        strokes[count].style.strokeDasharray = '0.5 ' + gap;
+        lit(layer.animate(
+          [{strokeDashoffset: -lap}, {strokeDashoffset: 0, offset: COMET_HOME}, {strokeDashoffset: tail}],
+          {delay: delay, duration: COMET_MS, easing: EASE_IN_OUT}
+        ));
+        lit(layer.animate(
+          [{opacity: 0}, {opacity: 1, offset: 0.05}, {opacity: 1, offset: 0.93}, {opacity: 0}],
+          {delay: delay, duration: COMET_MS}
+        ));
+      }
+    }
+    if (spark) {
+      var ink = getComputedStyle(spark).backgroundColor;
+      lit(spark.animate(
+        [{transform: 'scale(1)', backgroundColor: ink}, {transform: 'scale(1.8)', backgroundColor: '#fff', offset: 0.3}, {transform: 'scale(1)', backgroundColor: ink}],
+        {delay: delay, duration: 520, easing: 'ease-out'}
+      ));
+    }
+
+    var glint = path.glint;
+    if (glint && spark && lap > 0) {
       var tab = glint.parentNode.getBoundingClientRect();
       var half = glint.firstChild.offsetWidth / 2;
-      var mid = RING_GLINT / 2;
-      var run = box.width + RING_GLINT;
-
-      var s = back ? box.right - tab.right : tab.left - box.left;
+      var star = x0 + box.left - tab.left;
+      if (back) {
+        star = tab.width - star;
+      }
+      var way = star < tab.width / 2 ? 0 : lap;
       var before = 'translateX(' + (back ? tab.width : -2 * half) + 'px)';
       var after = 'translateX(' + (back ? -2 * half : tab.width) + 'px)';
-      lit(glint.animate([{opacity: 1}, {opacity: 1}], {delay: delay, duration: GLINT_MS}));
+      lit(glint.animate([{opacity: 1}, {opacity: 1}], {delay: delay, duration: COMET_MS}));
       lit(glint.firstChild.animate([
         {transform: before, offset: 0},
-        {transform: before, offset: clamp((s - half + mid) / run, 0, 1)},
-        {transform: after, offset: clamp((s + tab.width + half + mid) / run, 0, 1)},
+        {transform: before, offset: clamp((way - half - star) * COMET_HOME / lap, 0, 1)},
+        {transform: after, offset: clamp((way + tab.width + half - star) * COMET_HOME / lap, 0, 1)},
         {transform: after, offset: 1}
-      ], {delay: delay, duration: GLINT_MS, easing: 'linear'}));
+      ], {delay: delay, duration: COMET_MS, easing: EASE_IN_OUT}));
     }
   }
 
@@ -1324,7 +1388,7 @@ window.PremiumFx = window.PremiumFx || (function() {
       var tile = path.tile.getBoundingClientRect();
       var floor = path.bar ? path.bar.getBoundingClientRect().top : window.innerHeight;
       if (tile.top >= 0 && tile.bottom <= floor) {
-        runGlints(tile, delay);
+        runComet(tile, delay);
       }
     }
     if (onward && path.band && path.button.getAttribute('aria-disabled') !== 'true' && !path.button.classList.contains('is-busy')) {
@@ -1335,8 +1399,11 @@ window.PremiumFx = window.PremiumFx || (function() {
       var leave = 'translateX(' + ((back ? -half : width + half) - half) + 'px)';
 
       path.live.push(
-        path.band.animate([{opacity: 1}, {opacity: 1}], {delay: delay, duration: GLINT_MS}),
-        path.band.firstChild.animate([{transform: enter}, {transform: leave}], {delay: delay, duration: GLINT_MS, easing: 'linear'})
+        path.band.animate([{opacity: 1}, {opacity: 1}], {delay: delay, duration: COMET_MS}),
+        path.band.firstChild.animate(
+          [{transform: enter}, {transform: leave, offset: COMET_HOME}, {transform: leave}],
+          {delay: delay, duration: COMET_MS, easing: 'linear'}
+        )
       );
     }
     armPath();
@@ -1371,7 +1438,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     var button = root.querySelector('.cta-bar .cta-button:not(.cta-button--glass)');
     var tab = tile ? tile.querySelector('.plan-tab') : null;
     var host = tile || button;
-    var ring = tile && !plan && typeof tile.animate === 'function' ? packRing(tile) : null;
     if (!host || typeof host.animate !== 'function') {
       return;
     }
@@ -1379,9 +1445,10 @@ window.PremiumFx = window.PremiumFx || (function() {
       tile: tile,
       button: button,
       bar: root.querySelector('.cta-bar'),
-      ring: ring,
-      ringGlint: ring ? ring.firstChild : plan ? plan.querySelector('.fx-ring-glint') : null,
+      spark: tile ? tile.querySelector('.plan-tab-spark') : null,
+      comet: tile ? cometLayer(tile) : null,
       glint: tab ? pathLayer(tab, 'fx-band') : null,
+      liquid: button && button.classList.contains('cta-button--premium') ? pathLayer(button, 'fx-liquid', 3) : null,
       band: button ? pathLayer(button, 'fx-band') : null,
       always: !plan,
       live: [],
@@ -1403,7 +1470,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     clearTimeout(path.timer);
     endCharge();
     document.removeEventListener('change', onPathChange);
-    var layers = [path.ring, path.glint, path.band];
+    var layers = [path.comet, path.glint, path.liquid, path.band];
     for (var i = 0; i < layers.length; i++) {
       if (layers[i] && layers[i].parentNode) {
         layers[i].parentNode.removeChild(layers[i]);
@@ -1412,56 +1479,31 @@ window.PremiumFx = window.PremiumFx || (function() {
     path = null;
   }
 
-  var planGroups = [];
-  var plansAt = 0;
+  var WAS_HOLD_MS = 300;
+  var WAS_ROLL_MS = 520;
 
   var WAS_STRIKE_MS = 300;
   var WAS_MOVE_AFTER_MS = 120;
   var WAS_MOVE_MS = 380;
   var WAS_SWAP_MS = 60;
-  var WAS_ROLL_MS = 520;
-  var prices = null;
 
-  function priceSettles(rate) {
-    var running = typeof document.getAnimations === 'function' ? document.getAnimations() : [];
-    var entering = false;
-    var wait = 0;
-    for (var i = 0; i < running.length; i++) {
-      var name = running[i].animationName;
-      var el = running[i].effect && running[i].effect.target;
-      var timing = el && !running[i].effect.pseudoElement && el.contains(rate) && running[i].playState !== 'finished' ? running[i].effect.getComputedTiming() : null;
-      if (timing && timing.endTime !== Infinity) {
-        entering = entering || (typeof name === 'string' && (name === 'fx-stagger' || name.indexOf('fx-in-') === 0));
-        wait = Math.max(wait, timing.endTime - (running[i].currentTime || 0));
-      }
-    }
-    return entering ? wait : null;
-  }
-
-  function wasGhost(rate, was, hold, runs) {
+  function wasGhost(rate, was, hold) {
     var from = rate.getBoundingClientRect();
     var to = was.getBoundingClientRect();
-    if (!from.width || !to.width) {
+    if (!from.width || !to.width || Math.abs(to.top + to.height / 2 - from.top - from.height / 2) > from.height / 2) {
       return null;
     }
     var ghost = rate.cloneNode(true);
-    ghost.textContent = was.textContent;
     ghost.classList.add('fx-drum-copy', 'fx-was-ghost');
     ghost.setAttribute('aria-hidden', 'true');
     rate.parentNode.appendChild(ghost);
     var at = ghost.getBoundingClientRect();
-    if (at.width > from.width + 0.5) {
-      rate.parentNode.removeChild(ghost);
-      return null;
-    }
-    var mine = getComputedStyle(ghost);
-    var rtl = mine.direction === 'rtl';
-    var left = rtl ? from.left : from.right - at.width;
-    ghost.style.left = left - at.left + 'px';
+    ghost.style.left = from.left - at.left + 'px';
     ghost.style.top = from.top - at.top + 'px';
     var bar = document.createElement('i');
     bar.className = 'fx-was-bar';
     ghost.appendChild(bar);
+    var mine = getComputedStyle(ghost);
     var its = getComputedStyle(was);
     var words = document.createRange();
     words.selectNodeContents(was);
@@ -1470,16 +1512,16 @@ window.PremiumFx = window.PremiumFx || (function() {
     };
     var leave = hold + WAS_MOVE_AFTER_MS;
 
-    var back = rtl ? '50%' : '-50%';
-    var on = rtl ? '-50%' : '50%';
-    runs.push(bar.animate([
-      {transform: 'translateX(' + back + ') scaleX(0) translateX(' + on + ')'},
-      {transform: 'translateX(' + back + ') scaleX(1) translateX(' + on + ')'}
-    ], {delay: hold, duration: WAS_STRIKE_MS, easing: EASE_IN_OUT, fill: 'backwards'}));
+    var back = mine.direction === 'rtl' ? '50%' : '-50%';
+    var on = mine.direction === 'rtl' ? '-50%' : '50%';
+    bar.animate([
+      {transform: 'rotate(-8deg) translateX(' + back + ') scaleX(0) translateX(' + on + ')'},
+      {transform: 'rotate(-8deg) translateX(' + back + ') scaleX(1) translateX(' + on + ')'}
+    ], {delay: hold, duration: WAS_STRIKE_MS, easing: EASE_IN_OUT, fill: 'backwards'});
 
-    var endX = to.left + to.width / 2 - left - words.getBoundingClientRect().width / 2;
-    var endY = to.top - from.top;
-    runs.push(ghost.animate([
+    var endX = to.left + to.width / 2 - from.left - words.getBoundingClientRect().width / 2;
+    var endY = to.top + to.height / 2 - from.top - to.height / 2;
+    ghost.animate([
       {
         transform: 'translate(0px, 0px)', color: mine.color, fontSize: mine.fontSize, lineHeight: mine.lineHeight,
         fontWeight: mine.fontWeight, letterSpacing: spacing(mine.letterSpacing)
@@ -1488,116 +1530,122 @@ window.PremiumFx = window.PremiumFx || (function() {
         transform: 'translate(' + endX.toFixed(2) + 'px, ' + endY.toFixed(2) + 'px)', color: its.color, fontSize: its.fontSize,
         lineHeight: its.lineHeight, fontWeight: its.fontWeight, letterSpacing: spacing(its.letterSpacing)
       }
-    ], {delay: leave, duration: WAS_MOVE_MS, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards'}));
-    var fade = ghost.animate([{opacity: 1}, {opacity: 0}], {delay: leave + WAS_MOVE_MS, duration: WAS_SWAP_MS, fill: 'forwards'});
-    fade.onfinish = function() {
-      dropGhost(ghost);
+    ], {delay: leave, duration: WAS_MOVE_MS, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards'});
+    var gone = function() {
+      if (ghost.parentNode) {
+        ghost.parentNode.removeChild(ghost);
+      }
     };
-    runs.push(fade);
-    runs.push(was.animate([{opacity: 0}, {opacity: 1}], {delay: leave + WAS_MOVE_MS - WAS_SWAP_MS, duration: WAS_SWAP_MS, fill: 'backwards'}));
+    ghost.animate([{opacity: 1}, {opacity: 0}], {delay: leave + WAS_MOVE_MS, duration: WAS_SWAP_MS, fill: 'forwards'}).onfinish = gone;
+
+    setTimeout(gone, leave + WAS_MOVE_MS + WAS_SWAP_MS + 200);
     return ghost;
   }
+  var planGroups = [];
 
-  function dropGhost(ghost) {
-    var line = ghost.parentNode;
-    if (line) {
-      line.removeChild(ghost);
-      line.classList.toggle('fx-rolling', !!line.querySelector('.fx-drum-copy'));
-    }
-  }
-
-  function mountPrices(root) {
-    var html = document.documentElement;
-    if (reducedMotion() || html.classList.contains('fx-reduce') || html.classList.contains('fx-snap') || document.visibilityState === 'hidden' || typeof document.createRange !== 'function') {
-      return;
-    }
-    var rates = root.querySelectorAll('.home--paywall .plans .plan-rate-line > .plan-rate');
-    var steps = [];
-    var hold = 0;
-    var i;
-    for (i = 0; i < rates.length; i++) {
-      var was = rates[i].parentNode.querySelector('.plan-was');
-      var wait = was && was.textContent !== rates[i].textContent ? priceSettles(rates[i]) : null;
-      if (wait !== null) {
-        steps.push([rates[i], was]);
-        hold = Math.max(hold, wait);
+  function dropHold(rate) {
+    var drop = parseFloat(getComputedStyle(rate).getPropertyValue('--fx-drop'));
+    var runs = drop && typeof rate.getAnimations === 'function' ? rate.getAnimations() : [];
+    for (var i = 0; i < runs.length; i++) {
+      if (runs[i].animationName === 'fx-in-roll') {
+        return Math.max(WAS_HOLD_MS, drop - (runs[i].currentTime || 0));
       }
     }
+    return WAS_HOLD_MS;
+  }
 
-    hold = Math.ceil(hold);
-    var state = {ghosts: [], rates: [], runs: [], timer: 0};
-    for (i = 0; i < steps.length; i++) {
-      var ghost = wasGhost(steps[i][0], steps[i][1], hold, state.runs);
-      if (ghost) {
-        state.ghosts.push(ghost);
-        state.rates.push(steps[i][0]);
+  function figuresBetween(wasText, nowText) {
+    return wasText === nowText ? [] : [wasText];
+  }
 
-        roll(steps[i][0], function() {}, {delay: hold, duration: WAS_ROLL_MS});
-        var copies = steps[i][0].parentNode.querySelectorAll('.fx-drum-copy:not(.fx-was-ghost)');
-        for (var c = 0; c < copies.length; c++) {
-          copies[c].style.visibility = 'hidden';
+  function writes(el, text) {
+    return function() {
+      el.textContent = text;
+    };
+  }
+
+  function wasNow(rate) {
+    var was = rate.parentNode.querySelector('.plan-was');
+    var now = rate.textContent;
+    var figures = was ? figuresBetween(was.textContent, now) : [];
+
+    var room = rate.getBoundingClientRect().width + 0.5;
+    var strip = [];
+    for (var i = 0; i < figures.length; i++) {
+      rate.textContent = figures[i];
+      if (rate.getBoundingClientRect().width <= room) {
+        strip.push(figures[i]);
+      } else if (!i) {
+        break;
+      }
+    }
+    rate.textContent = now;
+    var hold = dropHold(rate);
+    var landed = hold;
+    if (strip.length) {
+      rate.textContent = strip[0];
+
+      var ghost = wasGhost(rate, was, hold);
+      for (i = 1; i <= strip.length; i++) {
+        landed = roll(rate, writes(rate, i < strip.length ? strip[i] : now), {delay: hold, duration: WAS_ROLL_MS});
+      }
+
+      var runs = rate.parentNode.classList.contains('fx-rolling') && typeof rate.getAnimations === 'function' ? rate.getAnimations() : [];
+      for (var r = 0; r < runs.length; r++) {
+        if (runs[r].animationName === 'fx-in-roll') {
+          runs[r].cancel();
         }
       }
-    }
-    if (state.ghosts.length) {
-      prices = state;
-
-      state.timer = setTimeout(endPrices, hold + WAS_MOVE_AFTER_MS + WAS_MOVE_MS + WAS_SWAP_MS + 200);
-    }
-  }
-
-  function endPrices() {
-    var state = prices;
-    if (!state) {
-      return;
-    }
-    prices = null;
-    clearTimeout(state.timer);
-    var i;
-    for (i = 0; i < state.ghosts.length; i++) {
-      dropGhost(state.ghosts[i]);
-    }
-    for (i = rolls.length - 1; i >= 0; i--) {
-      if (state.rates.indexOf(rolls[i].line) >= 0) {
-        endRoll(rolls[i]);
+      var first = rate.parentNode.querySelector('.fx-drum-copy:not(.fx-was-ghost)');
+      if (first && ghost) {
+        first.style.visibility = 'hidden';
       }
     }
-    for (i = 0; i < state.runs.length; i++) {
-      state.runs[i].cancel();
+    if (path && path.tile && path.tile.contains(rate)) {
+      charge(landed, false);
     }
   }
 
   function onPlanMotion(event) {
-    if (event.animationName === 'fx-in-open' && path && path.tile && event.target.classList.contains('fx-ring') && path.tile.contains(event.target) &&
-      performance.now() - plansAt >= event.elapsedTime * 1000) {
-      charge(barSettled(), true);
+    var el = event.target;
+    if (event.type === 'animationstart' && event.animationName === 'fx-in-roll') {
+      wasNow(el);
+    } else if (event.type === 'animationend' && event.animationName === 'fx-in-slide' && path && path.tile && el === path.tile && getComputedStyle(path.tile.querySelector('.plan-rate')).animationName.indexOf('fx-in-roll') < 0) {
+
+      charge(0, false);
     }
   }
 
-  function barSettled() {
-    var running = path.bar && typeof document.getAnimations === 'function' ? document.getAnimations() : [];
-    var wait = 0;
-    for (var i = 0; i < running.length; i++) {
-      var name = running[i].animationName;
-      var el = running[i].effect && running[i].effect.target;
-      if (typeof name === 'string' && name.indexOf('fx-in-') === 0 && el && path.bar.contains(el) && running[i].playState === 'running') {
-        wait = Math.max(wait, running[i].effect.getComputedTiming().endTime - running[i].currentTime);
+  function endWasNow(event) {
+    var group = event.currentTarget;
+    var ghosts = group.querySelectorAll('.fx-was-ghost');
+    for (var g = 0; g < ghosts.length; g++) {
+      ghosts[g].parentNode.removeChild(ghosts[g]);
+    }
+    for (var r = rolls.length - 1; r >= 0; r--) {
+      if (group.contains(rolls[r].line)) {
+        endRoll(rolls[r]);
       }
     }
-    return Math.ceil(wait);
-  }
-
-  function endPlanEntrance(event) {
-    endPrices();
-    var group = event.currentTarget;
     var running = typeof document.getAnimations === 'function' ? document.getAnimations() : [];
     for (var i = 0; i < running.length; i++) {
       var name = running[i].animationName;
       var el = running[i].effect && running[i].effect.target;
-      if (typeof name === 'string' && name.indexOf('fx-in-') === 0 && el && group.contains(el) &&
-        el.matches('.plan-tab, .plan-fill, .fx-ring, .cell-check, .cell-check .icon') && running[i].currentTime < running[i].effect.getTiming().delay) {
-        running[i].cancel();
+      if (typeof name !== 'string' || name.indexOf('fx-in-') !== 0 || !el || !group.contains(el)) {
+        continue;
       }
+      if (!el.matches('.plan-was, .plan-rate, .plan-unit')) {
+
+        if (el.matches('.plan-tab, .plan-fill, .fx-ring, .cell-check, .cell-check .icon') && running[i].currentTime < running[i].effect.getTiming().delay) {
+          running[i].cancel();
+        }
+        continue;
+      }
+      running[i].cancel();
+    }
+
+    if (path && path.live.length && path.live[0].currentTime < path.live[0].effect.getTiming().delay) {
+      endCharge();
     }
   }
 
@@ -1607,7 +1655,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     }
     path.changed = performance.now();
     if (event.target.checked && path.tile && path.tile.contains(event.target)) {
-      charge(barSettled(), true);
+      charge(0, false);
     }
   }
 
@@ -1806,9 +1854,6 @@ window.PremiumFx = window.PremiumFx || (function() {
     } else if (!on && u.raf) {
       cancelAnimationFrame(u.raf);
       u.raf = 0;
-      if (u.lean && u.lean.on) {
-        orbitTilt(u, false);
-      }
     }
   }
 
@@ -2046,7 +2091,9 @@ window.PremiumFx = window.PremiumFx || (function() {
   var ORBIT_EYE_FREE = 0.6;
 
   var ORBIT_TILT = true;
+  var ORBIT_TILT_MS = 40;
   var ORBIT_TILT_G = 0.2;
+  var ORBIT_TILT_REST_S = 4;
   var ORBIT_TILT_EASE_S = 0.08;
 
   function orbitPlace(el) {
@@ -2237,16 +2284,17 @@ window.PremiumFx = window.PremiumFx || (function() {
   }
 
   function orbitTilt(u, on) {
-    var lean = u.lean;
-    if (!lean.src) {
-      lean.src = window.Premium3D && window.Premium3D.lean;
-      if (!lean.src) {
-        return;
-      }
-      lean.can = lean.src.can();
+    var app = window.Telegram.WebApp;
+    u.lean.on = on;
+    u.lean.x = null;
+    u.lean.rest = null;
+    if (on) {
+      app.onEvent('deviceOrientationChanged', u.tilt);
+      app.DeviceOrientation.start({refresh_rate: ORBIT_TILT_MS});
+    } else {
+      app.offEvent('deviceOrientationChanged', u.tilt);
+      app.DeviceOrientation.stop();
     }
-    lean.on = on && lean.can;
-    lean.src.want(u, lean.on);
   }
 
   function orbitFrame(now) {
@@ -2290,9 +2338,16 @@ window.PremiumFx = window.PremiumFx || (function() {
       if (lean.can) {
         var leanX = 0;
         var leanY = 0;
-        if (lean.on) {
-          leanX = lean.src.x / ORBIT_TILT_G;
-          leanY = lean.src.y / ORBIT_TILT_G;
+        if (lean.on && lean.x !== null) {
+
+          if (!lean.rest || !dt) {
+            lean.rest = [lean.x, lean.y];
+          }
+          var settle = 1 - Math.exp(-dt / ORBIT_TILT_REST_S);
+          lean.rest[0] += (lean.x - lean.rest[0]) * settle;
+          lean.rest[1] += (lean.y - lean.rest[1]) * settle;
+          leanX = (lean.x - lean.rest[0]) / ORBIT_TILT_G;
+          leanY = (lean.y - lean.rest[1]) / ORBIT_TILT_G;
         }
         var quick = 1 - Math.exp(-dt / ORBIT_TILT_EASE_S);
         lean.px += (leanX - lean.px) * quick;
@@ -2479,10 +2534,22 @@ window.PremiumFx = window.PremiumFx || (function() {
       said: null, was: null, held: null, dragged: 0, raf: 0, last: 0, turn: 0,
       lit: first + rings.length * ORBIT_NEXT_MS + ORBIT_OUT_MS + ORBIT_LIT_MS / 2,
       lens: {x: 0, y: 0, k: 0, on: false}, eye: {x: 0, y: 0, px: 0, py: 0, on: false},
-      lean: {can: ORBIT_TILT, on: false, src: null, px: 0, py: 0}, clock: 0, flow: 0,
+      lean: {can: false, on: false, x: null, y: null, rest: null, px: 0, py: 0}, clock: 0, flow: 0,
       cx: 0, cy: 0, w: 0, h: 0, left: 0, top: 0, end: -1, barAt: 0, hull: null
     };
     var u = unlocked;
+    var app = window.Telegram && window.Telegram.WebApp;
+    u.lean.can = ORBIT_TILT && !!app && !!app.DeviceOrientation && (app.platform === 'ios' || app.platform === 'android') &&
+      typeof app.isVersionAtLeast === 'function' && app.isVersionAtLeast('8.0');
+
+    u.tilt = function() {
+      if (unlocked !== u || !u.raf) {
+        orbitTilt(u, false);
+        return;
+      }
+      u.lean.x = Math.cos(app.DeviceOrientation.beta) * Math.sin(app.DeviceOrientation.gamma);
+      u.lean.y = -Math.sin(app.DeviceOrientation.beta);
+    };
     orbitMeasure();
     var angle = function(event) {
       return Math.atan2(event.clientY - u.top - u.cy, event.clientX - u.left - u.cx);
@@ -3076,30 +3143,82 @@ window.PremiumFx = window.PremiumFx || (function() {
   }
 
   function mountPlans(root) {
-    var groups = root.querySelectorAll('.plans .section-body');
-    plansAt = performance.now();
+    var groups = root.querySelectorAll('.home--paywall .plans .section-body');
     for (var i = 0; i < groups.length; i++) {
-
+      groups[i].addEventListener('animationstart', onPlanMotion);
+      groups[i].addEventListener('animationend', onPlanMotion);
+      groups[i].addEventListener('pointerdown', endWasNow);
+      groups[i].addEventListener('click', endWasNow);
       groups[i].addEventListener('change', onPlanChange);
-      if (groups[i].closest('.home--paywall')) {
-        groups[i].addEventListener('animationend', onPlanMotion);
-        groups[i].addEventListener('pointerdown', endPlanEntrance);
-        groups[i].addEventListener('click', endPlanEntrance);
-      }
       planGroups.push(groups[i]);
     }
-    mountPrices(root);
   }
 
   function unmountPlans() {
-    endPrices();
     while (planGroups.length) {
       var group = planGroups.pop();
+      group.removeEventListener('animationstart', onPlanMotion);
       group.removeEventListener('animationend', onPlanMotion);
-      group.removeEventListener('pointerdown', endPlanEntrance);
-      group.removeEventListener('click', endPlanEntrance);
+      group.removeEventListener('pointerdown', endWasNow);
+      group.removeEventListener('click', endWasNow);
       group.removeEventListener('change', onPlanChange);
     }
+  }
+
+  var snapObserver = null;
+  var snaps = [];
+
+  function fitToGrid(el, height) {
+    var spacer = parseFloat(el.style.getPropertyValue('--snap')) || 0;
+    var rest = ((height === undefined ? el.getBoundingClientRect().height : height) - spacer) % 4;
+    var next = rest < 0.05 || 4 - rest < 0.05 ? 0 : 4 - rest;
+    if (Math.abs(next - spacer) > 0.01) {
+      el.style.setProperty('--snap', next + 'px');
+      return true;
+    }
+    return false;
+  }
+
+  function mountSnaps(root) {
+    if (typeof ResizeObserver === 'function') {
+      snapObserver = new ResizeObserver(function(entries) {
+        var moved = false;
+        for (var i = 0; i < entries.length; i++) {
+          var size = entries[i].borderBoxSize && entries[i].borderBoxSize[0];
+          moved = fitToGrid(entries[i].target, size ? size.blockSize : undefined) || moved;
+        }
+        if (moved) {
+          lightAfterSnap();
+        }
+      });
+    }
+    snaps = root.querySelectorAll('.grid-snap');
+    for (var n = 0; n < snaps.length; n++) {
+      fitToGrid(snaps[n]);
+      if (snapObserver) {
+        snapObserver.observe(snaps[n], { box: 'border-box' });
+      }
+    }
+  }
+
+  function fitSnaps() {
+    for (var i = 0; i < snaps.length; i++) {
+      fitToGrid(snaps[i]);
+    }
+  }
+
+  function lightAfterSnap() {
+    var l = light;
+    if (!l || !l.observer) {
+      return;
+    }
+    l.observer.unobserve(l.page);
+    layoutLight();
+    requestAnimationFrame(function() {
+      if (light === l) {
+        l.observer.observe(l.page, { box: 'border-box' });
+      }
+    });
   }
 
   function tick(now) {
@@ -3184,6 +3303,8 @@ window.PremiumFx = window.PremiumFx || (function() {
     mountEntrance(root);
     mountBar(root);
     mountLabel(root);
+
+    mountSnaps(root);
     var found = root.querySelectorAll('.fx-stage');
     for (var i = 0; i < found.length; i++) {
       mountStage(found[i]);
@@ -3194,6 +3315,7 @@ window.PremiumFx = window.PremiumFx || (function() {
     mountCounts(root);
     if (!resizeHandler) {
       resizeHandler = function() {
+        fitSnaps();
         for (var i = 0; i < stages.length; i++) {
           layoutStage(stages[i]);
         }
@@ -3292,6 +3414,11 @@ window.PremiumFx = window.PremiumFx || (function() {
     unmountPath();
     unmountUnlocked();
     unmountPerks();
+    if (snapObserver) {
+      snapObserver.disconnect();
+      snapObserver = null;
+    }
+    snaps = [];
     if (resizeHandler) {
       window.removeEventListener('resize', resizeHandler);
       document.removeEventListener('visibilitychange', refresh);
