@@ -12,23 +12,24 @@
   --section: #191e2a;
   --separator: rgba(255, 255, 255, 0.08);
   --fill: rgba(255, 255, 255, 0.06);
+  --thumb: rgba(255, 255, 255, 0.2);
   --toast: rgba(58, 58, 60, 0.96);
+  --skeleton: rgba(235, 235, 245, 0.12);
   --text: #ffffff;
 
   --secondary-text: #c9d3e0;
-  --hint: #838fa5;
+  --hint: #7e8aa0;
   --struck: #8f9bb1;
-  --strike: var(--struck);
+  --strike: #ff453a;
 
   --accent: #4da3ff;
+  --tone-tint: rgba(77, 163, 255, 0.16);
   --saving-ink: #34c759;
 
   --value-gold: #ffc43d;
   --gold-deep: #ec920a;
   --gold-lit: #fec846;
-  --gold-label-ink: #f7f2ea;
   --gold-shade: 0 0.5px 1.5px rgb(122 58 0 / 0.6);
-  --gold-glow-soft: rgba(249, 176, 4, 0.32);
 
   --disc-ring: rgba(255, 255, 255, 0.45);
   --disc-blue: linear-gradient(#4da3ff, #2e8bff);
@@ -38,7 +39,18 @@
   --chosen-veil: rgba(255, 255, 255, 0.045);
   --check-line: rgba(255, 255, 255, 0.3);
   --destructive: #eb5545;
+
+  --destructive-ink: #f1887d;
+
+  --title-gradient: linear-gradient(100deg, #6cc0ff, #55a5ff 30%, #8a80ff 68%, #a767ff);
+  --title-glow: drop-shadow(0 0 10px rgba(110, 130, 255, 0.42));
   color-scheme: dark;
+}
+
+.tone-stars,
+.commerce--giveaway-stars {
+  --title-gradient: linear-gradient(100deg, #ffe58a, #fec846 36%, #f0971b);
+  --title-glow: drop-shadow(0 0 10px rgba(255, 196, 61, 0.3));
 }
 
 :root {
@@ -50,8 +62,13 @@
   --tone-solid-ink: #ffffff;
 
   --tone-light: linear-gradient(rgba(36, 105, 241, 0.6), rgba(26, 79, 200, 0.6));
+  --tone-deep: #1a6fe8;
+  --button: var(--tone-deep);
   --button-text: #ffffff;
 
+  --section-header: var(--secondary-text);
+
+  --success: #34c759;
   --warning: #ff9500;
 
   --space-4: 4px;
@@ -61,6 +78,8 @@
   --space-24: 24px;
   --space-32: 32px;
   --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
 
   --brand-1: #6b93ff;
   --brand-2: #976fff;
@@ -70,20 +89,29 @@
   --premium-from: #5c48ff;
   --premium-to: #e03fc6;
 
-  --premium-1: #0077ff;
-  --premium-2: #6b93ff;
-  --premium-3: #8878ff;
-  --premium-4: #e46ace;
-  --premium-deep-1: #016be7;
-  --premium-deep-2: #476ad3;
-  --premium-deep-3: #6f5ce0;
-  --premium-deep-4: #b740a4;
+  --premium-1: #6cc0ff;
+  --premium-2: #55a5ff;
+  --premium-3: #8a80ff;
+  --premium-4: #a767ff;
+  --premium-deep-1: #0073c9;
+  --premium-deep-2: #006ce6;
+  --premium-deep-3: #6355ff;
+  --premium-deep-4: #8f3dff;
   --premium-run: linear-gradient(90deg, var(--premium-1), var(--premium-2) 30%, var(--premium-3) 68%, var(--premium-4));
   --premium-fill: linear-gradient(90deg, var(--premium-deep-1), var(--premium-deep-2) 30%, var(--premium-deep-3) 68%, var(--premium-deep-4));
   --premium-flow: var(--premium-run) 50% 0 / 166.67% 100%;
   --premium-flow-deep: var(--premium-fill) 50% 0 / 166.67% 100%;
 
-  --premium-glow-soft: rgba(136, 120, 255, 0.32);
+  --premium-glow-1: rgba(85, 165, 255, 0.7);
+  --premium-glow-2: rgba(138, 128, 255, 0.6);
+  --premium-glow-3: rgba(167, 103, 255, 0.7);
+
+  --stars-gold: #f9b004;
+  --gold-tint: rgba(249, 176, 4, 0.12);
+  --blue-violet: #5b79ff;
+
+  --tone: var(--accent-fill);
+  --tone-ink: var(--accent);
 
   --pill-fill: #1d5fe0;
   --pill-ink: #ffffff;
@@ -93,7 +121,9 @@
   --tile-premium: linear-gradient(45deg, #6b93ff 15%, #8d77ff 50%, #b56eec 85%);
   --tile-stars: linear-gradient(45deg, #fec80f, #dd6f12);
   --tile-gift: linear-gradient(45deg, #3ba1f2 15%, #39b3b4 50%, #34c27d 85%);
+  --tile-support: #ff9f0a;
   --tile-faq: #32ade6;
+  --tile-gray: #8e8e93;
 
   --ramp-1: #ef6922;
   --ramp-2: #e95a2c;
@@ -126,10 +156,9 @@
   --gutter: 16px;
   --island-radius: 16px;
   --island-shadow: inset 0 0 0 1px var(--island-line);
+  --section-radius: var(--island-radius);
   --card-radius: var(--island-radius);
-
-  --section-gap: var(--space-24);
-  --group-gap: var(--space-16);
+  --section-gap: var(--space-32);
   --section-inset: 16px;
 
   --tile: 30px;
@@ -149,55 +178,135 @@
   --fw-badge: var(--fw-title);
   --fw-num: var(--fw-strong);
   --fs-hero: calc(28rem / 17);
-  --lh-hero: calc(36.005 / 28);
+  --lh-hero: calc(34.005 / 28);
   --fs-title: calc(22rem / 17);
   --lh-title: calc(28.005 / 22);
   --fs-body: 1rem;
   --lh-body: calc(20.005 / 17);
+  --lh-body-wrap: calc(22.005 / 17);
 
   --fs-sub: calc(15rem / 17);
   --lh-sub: calc(20.005 / 15);
 
   --fs-small: calc(13rem / 17);
   --lh-small: calc(16.005 / 13);
-  --lh-small-wrap: calc(16.005 / 13);
+  --lh-small-wrap: calc(18.005 / 13);
+
+  --fs-caption: calc(13rem / 17);
+  --lh-caption: calc(16.005 / 13);
 
   --fs-badge: calc(13rem / 17);
   --lh-pill: calc(24.005 / 13);
   --fs-tab: calc(13rem / 17);
   --lh-tab: calc(16.005 / 13);
 
+  --fs-segment: calc(14rem / 17);
+  --lh-segment: calc(18.005 / 14);
+
   --fs-big: calc(48rem / 17);
   --lh-big: calc(56.005 / 48);
+  --fs-num-l: calc(28rem / 17);
+  --lh-num-l: calc(32.005 / 28);
 
   --fs-value: calc(20rem / 17);
   --lh-value: calc(28.005 / 20);
+  --fs-section-header: var(--fs-small);
+  --lh-section-header: var(--lh-small);
+  --fw-section-header: 400;
   --cell-min: calc(44rem / 17);
+  --motion-fade: 120ms;
+}
+
+html:not(.platform-ios) :is(.tone-premium, .tone-stars, .tone-giveaway) {
+  --section-header: var(--tone-ink);
 }
 
 html {
   font-size: 17px;
 }
 
-@media (any-pointer: coarse) {
-  html.platform-ios {
-    font: -apple-system-body;
-  }
-}
-
 html.platform-android {
+  font-size: 16px;
   --font: Roboto, system-ui, sans-serif;
   --font-display: var(--font);
 
   --font-rounded: var(--font);
-  --cell-min: 48px;
+
+  --fw-title: 500;
+  --fw-strong: 500;
+  --fw-medium: 500;
+  --fw-caption: 400;
+
+  --fw-tab: 700;
+  --fw-badge: 700;
+
+  --fs-hero: calc(22rem / 16);
+  --lh-hero: calc(28.005 / 22);
+  --fs-title: calc(20rem / 16);
+  --lh-title: calc(28.005 / 20);
+  --lh-body: calc(20.005 / 16);
+  --lh-body-wrap: calc(20.005 / 16);
+  --fs-sub: calc(14rem / 16);
+  --lh-sub: calc(20.005 / 14);
+  --fs-small: calc(14rem / 16);
+  --lh-small: calc(20.005 / 14);
+  --lh-small-wrap: calc(20.005 / 14);
+  --fs-caption: calc(12rem / 16);
+  --lh-caption: calc(16.005 / 12);
+  --fs-badge: calc(13rem / 16);
+  --lh-pill: calc(24.005 / 13);
+  --fs-tab: calc(13rem / 16);
+  --fs-segment: calc(14rem / 16);
+  --fs-big: calc(32rem / 16);
+  --lh-big: calc(40.005 / 32);
+  --fs-num-l: calc(24rem / 16);
+  --lh-num-l: calc(32.005 / 24);
+
+  --fs-value: calc(20rem / 16);
+  --lh-value: calc(28.005 / 20);
+  --fs-section-header: calc(15rem / 16);
+  --lh-section-header: calc(20.005 / 15);
+  --fw-section-header: 500;
+  --cell-min: calc(48rem / 16);
 }
 
 html.platform-desktop {
+  font-size: 14px;
   --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto, 'Noto Sans', sans-serif;
   --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --font-rounded: ui-rounded, var(--font);
+  --fw-title: 600;
+  --fw-strong: 600;
+  --fw-medium: 600;
+  --fw-caption: 400;
   --gutter: 20px;
   --section-inset: 20px;
-  --cell-min: 40px;
+  --fs-hero: calc(24rem / 14);
+  --lh-hero: calc(32.005 / 24);
+  --fs-title: calc(20rem / 14);
+  --lh-title: calc(28.005 / 20);
+  --lh-body: calc(20.005 / 14);
+  --lh-body-wrap: calc(20.005 / 14);
+  --fs-sub: calc(13rem / 14);
+  --lh-sub: calc(20.005 / 13);
+  --fs-small: calc(12rem / 14);
+  --lh-small: calc(16.005 / 12);
+  --lh-small-wrap: calc(16.005 / 12);
+  --fs-caption: calc(12rem / 14);
+  --lh-caption: calc(16.005 / 12);
+  --fs-badge: calc(13rem / 14);
+  --lh-pill: calc(24.005 / 13);
+  --fs-tab: calc(13rem / 14);
+  --fs-segment: var(--fs-sub);
+  --lh-segment: calc(18.005 / 13);
+  --fs-big: calc(40rem / 14);
+  --lh-big: calc(48.005 / 40);
+  --fs-num-l: calc(24rem / 14);
+  --lh-num-l: calc(32.005 / 24);
+  --fs-value: calc(20rem / 14);
+  --lh-value: calc(28.005 / 20);
+  --fs-section-header: calc(13rem / 14);
+  --lh-section-header: calc(16.005 / 13);
+  --fw-section-header: 600;
+  --cell-min: calc(40rem / 14);
 }
