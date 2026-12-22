@@ -2358,7 +2358,7 @@ var NewAd = {
       } else if (!len.langs && len.topics && !Aj.state.anyLanguageAvailable) {
         Ads.showFieldError(Aj.state.$form.field('langs'), l('ADS_ERROR_LANGUAGE_REQUIRED'));
       }
-      if (!len.langs && !len.topics && !len.channels && !Aj.state.anyLanguageAvailable ||
+      if (!len.langs && !len.topics && !len.channels && !global_only_exclusions ||
           (len.langs || len.topics) && len.channels ||
           !len.langs && len.topics && !Aj.state.anyLanguageAvailable) {
         overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_NOTHING') + '</div>';
@@ -2396,6 +2396,9 @@ var NewAd = {
           !Aj.state.globalUserTargetAvailable &&
           !(NewAd.isAudienceTargetOnly(len) &&
             Aj.state.audienceTargetOnlyAvailable)) {
+        overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_NOTHING') + '</div>';
+      }
+      if (!global_only_exclusions) {
         overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_NOTHING') + '</div>';
       } else {
         var global_only_exclusions = !len_locations && !len.countries && !len.user_langs && !len.user_topics && !len.user_chats && !len.audiences && !len.device && Aj.state.globalUserTargetAvailable &&
