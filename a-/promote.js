@@ -2363,7 +2363,11 @@ var NewAd = {
           !len.langs && len.topics && !Aj.state.anyLanguageAvailable) {
         overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_NOTHING') + '</div>';
       } else {
-        if (len.langs > 0) {
+        var global_only_exclusions = !len.langs && !len.topics && !len.channels && Aj.state.anyLanguageAvailable &&
+          (len.exclude_langs || len.exclude_topics || len.exclude_channels);
+        if (global_only_exclusions) {
+          overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_ALL_CHANNELS', lang_params) + '</div>';
+        } else if (len.langs > 0) {
           if (len.topics > 0) {
             overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_TOPICS', lang_params) + '</div>';
           } else {
@@ -2394,6 +2398,12 @@ var NewAd = {
             Aj.state.audienceTargetOnlyAvailable)) {
         overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_NOTHING') + '</div>';
       } else {
+        var global_only_exclusions = !len_locations && !len.countries && !len.user_langs && !len.user_topics && !len.user_chats && !len.audiences && !len.device && Aj.state.globalUserTargetAvailable &&
+          (len.exclude_user_topics || len.exclude_user_chats || len.exclude_countries || len.exclude_phone_countries || len.exclude_audiences ||
+           Aj.state.excludePoliticCheckbox.prop('checked') || Aj.state.excludeCryptoCheckbox.prop('checked'));
+        if (global_only_exclusions) {
+          overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_ALL_USERS', lang_params) + '</div>';
+        }
         var user_targets = [];
         if (len_locations > 0) {
           user_targets.push(l('WEB_AD_TARGET_USER_LOCATIONS', lang_params));
@@ -2426,11 +2436,11 @@ var NewAd = {
           user_targets.push(l('WEB_AD_TARGET_DEVICE', lang_params));
         }
         user_targets = joinTargets(user_targets, false, true);
-        if (Aj.state.onlyPoliticCheckbox.prop('checked')) {
+        if (!global_only_exclusions && Aj.state.onlyPoliticCheckbox.prop('checked')) {
           overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_USERS_ONLY_POLITIC', {target: user_targets}) + '</div>';
         } else if (Aj.state.onlyCryptoCheckbox.prop('checked')) {
           overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_USERS_ONLY_CRYPTO', {target: user_targets}) + '</div>';
-        } else {
+        } else if (!global_only_exclusions) {
           overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_USERS', {target: user_targets}) + '</div>';
         }
         if (len.exclude_countries > 0) {
