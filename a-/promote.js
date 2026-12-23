@@ -2395,6 +2395,7 @@ var NewAd = {
     } else if (target_type == 'users') {
       var use_phone_country = NewAd.usePhoneCountryValue(Aj.state.$form) === true;
       var len_locations = use_phone_country ? 0 : len.locations;
+      len.locations = len_locations;
       var has_user_target = len_locations > 0 || len.countries > 0 || len.user_langs > 0 || len.user_topics > 0 ||
         len.user_chats > 0 || len.audiences > 0 || len.device ||
         Aj.state.onlyPoliticCheckbox.prop('checked') || Aj.state.onlyCryptoCheckbox.prop('checked');
