@@ -2397,11 +2397,9 @@ var NewAd = {
       var len_locations = use_phone_country ? 0 : len.locations;
       len.locations = len_locations;
       var has_user_target = len_locations > 0 || len.countries > 0 || len.user_langs > 0 || len.user_topics > 0 ||
-        len.user_chats > 0 || len.audiences > 0 || len.device ||
-        Aj.state.onlyPoliticCheckbox.prop('checked') || Aj.state.onlyCryptoCheckbox.prop('checked');
+        len.user_chats > 0 || len.audiences > 0 || len.device;
       var has_user_exclusions = len.exclude_user_topics > 0 || len.exclude_user_chats > 0 ||
-        len.exclude_countries > 0 || len.exclude_phone_countries > 0 || len.exclude_audiences > 0 ||
-        Aj.state.excludePoliticCheckbox.prop('checked') || Aj.state.excludeCryptoCheckbox.prop('checked');
+        len.exclude_countries > 0 || len.exclude_phone_countries > 0 || len.exclude_audiences > 0;
       global_only_exclusions = !has_user_target && has_user_exclusions && Aj.state.globalUserTargetAvailable;
       var audience_only_target = NewAd.isAudienceTargetOnly(len) && Aj.state.audienceTargetOnlyAvailable;
       var countryless_target_unavailable = !len_locations && !len.countries &&
@@ -2410,7 +2408,13 @@ var NewAd = {
         overview += '<div class="pr-form-info-block minus">' + l('WEB_AD_TARGET_NOTHING') + '</div>';
       } else {
         if (global_only_exclusions) {
-          overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_ALL_USERS', lang_params) + '</div>';
+          if (Aj.state.onlyPoliticCheckbox.prop('checked')) {
+            overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_USERS_ONLY_POLITIC', {target: ''}) + '</div>';
+          } else if (Aj.state.onlyCryptoCheckbox.prop('checked')) {
+            overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_USERS_ONLY_CRYPTO', {target: ''}) + '</div>';
+          } else {
+            overview += '<div class="pr-form-info-block plus">' + l('WEB_AD_TARGET_ALL_USERS', lang_params) + '</div>';
+          }
         }
         var user_targets = [];
         if (len_locations > 0) {
