@@ -599,6 +599,7 @@ var NewAd = {
       cont.on('click.curPage', '.js-next-sample-results', NewAd.eNextSampleResults);
       $('.js-schedule-overview', state.$form).html(NewAd.scheduleOverview(state.$form));
       NewAd.initSelectList(state);
+      NewAd.updateCountryPairFields(state.$form);
       state.titleField = state.$form.field('title');
       state.titleField.on('change.curPage', NewAd.onTitleChange);
       state.textField = state.$form.field('text');
@@ -822,6 +823,7 @@ var NewAd = {
     NewAd.adPostCheck($form);
   },
   onUsePhoneCountryChange: function() {
+    NewAd.updateCountryPairFields(Aj.state.$form);
     NewAd.updateLocationsVisibility(Aj.state.$form, true);
     NewAd.updateAdTargetOverview();
     NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
@@ -832,6 +834,42 @@ var NewAd = {
       return null;
     }
     return $usePhoneCountryField.prop('checked');
+  },
+  updateCountryPairFields: function($form) {
+    var is_phone = NewAd.usePhoneCountryValue($form) === true;
+    var active_exclude_field = is_phone ? 'exclude_phone_countries' : 'exclude_countries';
+    var country_fields = ['countries', 'exclude_countries', 'exclude_phone_countries'];
+    for (var i = 0; i < country_fields.length; i++) {
+      var field = country_fields[i];
+      var $fieldEl = $form.field(field);
+      if (!$fieldEl.length) {
+        continue;
+      }
+      var selOpts = $fieldEl.data('selOpts') || {};
+      if (field == 'countries') {
+        selOpts.pairedField = active_exclude_field;
+      } else {
+        selOpts.pairedField = field == active_exclude_field ? 'countries' : false;
+      }
+      $fieldEl.data('selOpts', selOpts);
+    }
+    NewAd.removePairedCountryValues($form, 'countries', active_exclude_field);
+  },
+  removePairedCountryValues: function($form, include_field, exclude_field) {
+    var $includeField = $form.field(include_field);
+    var $excludeField = $form.field(exclude_field);
+    if (!$includeField.length ||
+        !$excludeField.length) {
+      return;
+    }
+    var include_values = $includeField.data('value') || [];
+    var exclude_values = $excludeField.data('value') || [];
+    for (var i = 0; i < include_values.length; i++) {
+      if (exclude_values.indexOf(include_values[i]) !== -1) {
+        $includeField.trigger('deselectval', [include_values[i]]);
+        $includeField.data('prevval', '');
+      }
+    }
   },
   updateLocationsVisibility: function($form, animate) {
     var $usePhoneCountryField = $form.field('use_phone_country');
@@ -2848,6 +2886,7 @@ var NewAd = {
     $form.field('placement').value('channel_post');
     if ($form.field('use_phone_country').length) {
       $form.field('use_phone_country').prop('checked', false);
+      NewAd.updateCountryPairFields($form);
       NewAd.updateLocationsVisibility($form, false);
     }
     $form.field('ad_activate_date').trigger('selectval', ['']);
