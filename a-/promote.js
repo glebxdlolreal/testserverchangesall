@@ -600,7 +600,7 @@ var NewAd = {
       $('.js-schedule-overview', state.$form).html(NewAd.scheduleOverview(state.$form));
       NewAd.initSelectList(state);
       NewAd.updateCountryPairFields(state.$form);
-      NewAd.updateCountryExclusionsVisibility(state.$form, false);
+      NewAd.updateCountryExclusionsVisibility(state.$form);
       state.titleField = state.$form.field('title');
       state.titleField.on('change.curPage', NewAd.onTitleChange);
       state.textField = state.$form.field('text');
@@ -825,7 +825,7 @@ var NewAd = {
   },
   onUsePhoneCountryChange: function() {
     NewAd.updateCountryPairFields(Aj.state.$form);
-    NewAd.updateCountryExclusionsVisibility(Aj.state.$form, true);
+    NewAd.updateCountryExclusionsVisibility(Aj.state.$form);
     NewAd.updateLocationsVisibility(Aj.state.$form, true);
     NewAd.updateAdTargetOverview();
     NewAd.cpmRecommendationCheckDelayed(Aj.state.$form);
@@ -857,7 +857,7 @@ var NewAd = {
     }
     NewAd.removePairedCountryValues($form, 'countries', active_exclude_field);
   },
-  updateCountryExclusionsVisibility: function($form, animate) {
+  updateCountryExclusionsVisibility: function($form) {
     var global_target = Aj.state.globalUserTargetAvailable;
     var is_phone = NewAd.usePhoneCountryValue($form) === true;
     var visible_fields = {
@@ -865,16 +865,11 @@ var NewAd = {
       exclude_phone_countries: global_target || !is_phone
     };
     for (var field in visible_fields) {
-      var $fieldEl = $form.field(field);
+      var $fieldEl = $('.js-field-'+field+'-wrap', $form);
       if (!$fieldEl.length) {
         continue;
       }
-      var visible = visible_fields[field];
-      if (animate) {
-        $fieldEl.slideToggle(visible);
-      } else {
-        $fieldEl.toggleClass('shide', !visible);
-      }
+      $fieldEl.removeClass('sanim').toggleClass('shide', !visible_fields[field]);
     }
   },
   removePairedCountryValues: function($form, include_field, exclude_field) {
@@ -2909,7 +2904,7 @@ var NewAd = {
     if ($form.field('use_phone_country').length) {
       $form.field('use_phone_country').prop('checked', false);
       NewAd.updateCountryPairFields($form);
-      NewAd.updateCountryExclusionsVisibility($form, false);
+      NewAd.updateCountryExclusionsVisibility($form);
       NewAd.updateLocationsVisibility($form, false);
     }
     $form.field('ad_activate_date').trigger('selectval', ['']);
