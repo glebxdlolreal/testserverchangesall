@@ -1,27 +1,8 @@
 var BotList = {
   init() {
     $('input[name=query]').on('input', BotList.eSearchInput);
-    $('input[name=query]').on('keydown', function (e) {
-      if (e.key === 'Enter' && Aj.state.dashboardAdmin) {
-        e.preventDefault();
-        BotList.openDashboard();
-      }
-    });
     $('.js-form-clear').on('click', function () {
       $('input', this.closest('.tm-field')).val('').trigger('input');
-    });
-  },
-  openDashboard() {
-    var username = ($('input[name=query]').val() || '').trim();
-    if (!username) {
-      return;
-    }
-    Aj.apiRequest('openBotDashboard', { username: username }, res => {
-      if (res.error) {
-        TWebApp.showErrorToast(res.error);
-      } else {
-        Aj.setLocation('/botfather/bot/' + res.bid + '/cloud/dashboard');
-      }
     });
   },
   eSearchInput() {
