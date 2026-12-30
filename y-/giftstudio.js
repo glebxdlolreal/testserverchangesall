@@ -283,6 +283,8 @@ var Gift = {
       });
 
       $('.gs-csv-import').on('change', Gift.eChangeCSV);
+      // Keep the picker focused in Safari until the click is delivered.
+      $('.gs-sticker-picker').on('mousedown', 'button[data-doc-id]', preventDefault);
       $('.gs-sticker-picker').on('click', 'button[data-doc-id]', Gift.setGiftDocRaw);
       $('.gs-nft-cover-btn').on('click', Gift.eNftCoverClick);
 
